@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intonation Coach</title>
+<meta name="claude:search" content="A practice tool for English public speaking intonation. Learners paste a speech, see it marked into thought groups with focus words, pauses and rising or falling tones, hear a synthetic model, then record or upload their own voice to see a pitch line and feedback on pitch range, pauses, endings and pace. Looks like a marked-up speech script beside a pitch chart, similar to a pronunciation trainer or prosody visualiser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, encouraging speaking coach.
+   IDEA: a speaker's marked-up script, like a teacher's pencil marks for pauses, stress and tone.
+   PICTURE: the marked script itself, plus the learner's pitch line drawn over a target guide.
+   COLOUR and TYPE: white paper, ink, teal for the target, signal red for the learner's voice; Newsreader for the script, Figtree for the interface.
+   LAYOUT: script map left, practice desk right; stacked on phones. */
+:root{color-scheme:light;--bg:#fbfbf9;--pa:#fff;--ink:#1b1c21;--mu:#5f616a;--ln:#e2e0da;--te:#0b6f69;--tes:#e2f2f0;--rd:#cf3b25;--rds:#fbe8e4;--on:#fff}
+:root[data-theme=dark]{color-scheme:dark;--bg:#15161a;--pa:#1e2025;--ink:#ecebe7;--mu:#a3a5ad;--ln:#34363d;--te:#5cc9be;--tes:#163432;--rd:#ff7c64;--rds:#3b1f1a;--on:#121314}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#15161a;--pa:#1e2025;--ink:#ecebe7;--mu:#a3a5ad;--ln:#34363d;--te:#5cc9be;--tes:#163432;--rd:#ff7c64;--rds:#3b1f1a;--on:#121314}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--te);outline-offset:2px}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1320px;margin:0 auto}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--ln);background:var(--pa);font-weight:600}
+.btn.pr{background:var(--te);border-color:var(--te);color:var(--on)}
+.btn.rec{background:var(--rd);border-color:var(--rd);color:var(--on)}
+.btn:disabled{opacity:.5;cursor:default}
+.mu{color:var(--mu)}.sm{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hd{display:flex;gap:20px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;padding-bottom:8px}
+.hd h1{font-size:clamp(32px,4.6vw,48px);font-weight:800;letter-spacing:-.02em}
+.hd p{margin:8px 0 0;max-width:62ch;color:var(--mu)}
+.hd svg{width:220px;height:64px;flex:none}
+@media(max-width:600px){.hd svg{display:none}}
+</style>
+<header class="band hd">
+  <div>
+    <h1>Intonation Coach</h1>
+    <p>Paste your speech. See where to pause, which word to stress and where your voice should rise or fall. Hear a model, record yourself, then compare your pitch line with the target.</p>
+  </div>
+  <svg viewBox="0 0 220 64" aria-hidden="true"><path d="M4 44 C30 44 36 14 62 14 S90 46 110 46 S132 24 150 24 S176 56 216 58" fill="none" stroke="var(--te)" stroke-width="3" stroke-linecap="round" stroke-dasharray="7 6"/><path d="M4 48 C26 46 40 20 64 20 S92 50 112 48 S136 30 152 30 S180 52 214 54" fill="none" stroke="var(--rd)" stroke-width="3" stroke-linecap="round"/></svg>
+</header>
+
+<style>
+.who{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--tes);border:1px solid var(--te);border-radius:14px;padding:10px 14px;margin-bottom:14px;font-size:15px}
+.who input{min-height:44px;border:1px solid var(--ln);border-radius:10px;padding:0 12px;background:var(--pa);font-size:16px;width:12em}
+.who .err{color:var(--rd);font-weight:600}
+a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
+.inp{background:var(--pa);border:1px solid var(--ln);border-radius:14px;padding:16px}
+.inp textarea{width:100%;min-height:150px;border:1px solid var(--ln);border-radius:10px;padding:12px;background:var(--bg);font:17px/1.6 Newsreader,Georgia,serif;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.inp.min textarea,.inp.min .full{display:none}
+.inp .short{display:none}.inp.min .short{display:flex}
+</style>
+<section class="band" style="padding-top:0">
+  <div class="who" id="who" hidden></div>
+  <div class="inp" id="inp">
+    <div class="full">
+      <label for="txt" style="font-weight:600">1. Your speech</label>
+      <p class="mu sm" style="margin:2px 0 8px">Paste the content of your speech (English). One paragraph or several. The sample below is only a placeholder.</p>
+    </div>
+    <textarea id="txt" spellcheck="true"></textarea>
+    <div class="row full">
+      <button class="btn pr" id="build">Build intonation map</button>
+      <button class="btn" id="sample">Load sample speech</button>
+      <span class="mu sm" id="cnt"></span>
+    </div>
+    <div class="row short" style="margin-top:0">
+      <span class="mu sm" id="sum"></span>
+      <button class="btn" id="edit">Edit speech text</button>
+    </div>
+  </div>
+</section>
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:start;padding-top:0}
+@media(max-width:960px){.wrap{grid-template-columns:minmax(0,1fr)}.desk{order:-1}}
+.map h2,.desk h2{font-size:22px;margin-bottom:6px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px}
+.seg{display:inline-flex;border:1px solid var(--ln);border-radius:10px;overflow:hidden;background:var(--pa)}
+.seg button{border:0;background:none;min-height:40px;padding:6px 12px;font-weight:600;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--te);color:var(--on)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mu);margin-bottom:12px}
+.legend b{color:var(--rd)}
+.card{background:var(--pa);border:1px solid var(--ln);border-radius:14px;padding:12px 14px 12px 44px;margin-bottom:10px;position:relative;cursor:pointer}
+.card.on{border-color:var(--te);box-shadow:0 0 0 2px var(--te) inset}
+.part{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;font-weight:700;color:var(--te);margin:18px 0 6px;padding-top:8px;border-top:2px solid var(--te)}
+.part:first-child{margin-top:0}.part span{font-weight:400;color:var(--mu)}
+.card .n{position:absolute;left:14px;top:14px;font-weight:800;color:var(--mu);font-size:14px}
+.scr{font:18px/2.3 Newsreader,Georgia,serif}
+.scr .g{display:inline;white-space:normal}
+.w{border:0;background:none;padding:0 1px;margin:0;font:inherit;position:relative;border-radius:4px;line-height:1.4}
+.w:hover{background:var(--tes)}
+.w.k::before{content:"";position:absolute;left:50%;top:-5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--mu);opacity:.55}
+.w.f{color:var(--rd);font-weight:600;text-transform:uppercase;letter-spacing:.02em;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.w.f::before{background:var(--rd);opacity:1;width:7px;height:7px;margin-left:-3.5px;top:-7px}
+.tn{border:1px solid var(--te);color:var(--te);background:var(--tes);border-radius:999px;font:700 15px/1 Figtree,sans-serif;padding:3px 7px;margin:0 2px 0 4px;vertical-align:2px;min-width:30px}
+.pz{color:var(--te);font:700 18px Figtree,sans-serif;margin-right:8px}
+.big .scr{font-size:21px;line-height:2.4}
+.en{border-bottom:2px dotted var(--te);padding-bottom:1px}
+.lk{display:inline-block;width:16px;height:6px;border:2px solid var(--te);border-top:0;border-radius:0 0 50% 50% / 0 0 100% 100%;vertical-align:-1px;margin:0 -1px}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:14px;min-height:40px;padding:0 4px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--te)}
+</style>
+<main class="band wrap" id="main" hidden>
+  <section class="map" aria-labelledby="mh">
+    <h2 id="mh">2. Intonation map</h2>
+    <div class="legend">
+      <span><b>FOCUS</b> word: strongest stress, biggest pitch jump</span>
+      <span>• stressed content word</span>
+      <span>/ short pause &nbsp;// sentence end</span>
+      <span>↘ fall &nbsp;↗ rise &nbsp;→ continue (level or slight rise)</span>
+      <span><span class="lk"></span> link the two words</span>
+      <span><span class="en" style="color:var(--ink)">dotted</span> = say this ending clearly</span>
+    </div>
+    <div class="tools">
+      <span class="sm mu">Tap a word to</span>
+      <div class="seg" role="group" aria-label="Edit mode">
+        <button id="mF" aria-pressed="true">move the focus</button><button id="mP" aria-pressed="false">add / remove a pause</button>
+      </div>
+      <button class="btn sm" id="reset" style="min-height:40px">Reset marks</button>
+      <label class="chk"><input type="checkbox" id="shL" checked> linking <span class="lk"></span></label>
+      <label class="chk"><input type="checkbox" id="shE" checked> endings</label>
+    </div>
+    <p class="sm mu" style="margin:-4px 0 12px">The marks are a rule-based first guess. Change them to match the meaning you want, then tap the tone arrows to switch between fall, rise and continue.</p>
+    <p class="sm" id="psum" style="margin:0 0 10px"></p>
+    <div id="cards"></div>
+  </section>
+
+<style>
+.desk{background:var(--pa);border:1px solid var(--ln);border-radius:16px;padding:16px;position:sticky;top:12px}
+@media(max-width:960px){.desk{position:static}}
+.tgt{background:var(--bg);border-radius:12px;padding:10px 14px;margin:10px 0;max-height:240px;overflow:auto}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.ctl select{min-height:44px;border:1px solid var(--ln);border-radius:10px;background:var(--pa);padding:0 8px;max-width:220px;font-size:15px}
+.ctl label.sm{display:flex;align-items:center;gap:6px}
+.meter{width:90px;height:10px;border-radius:5px;background:var(--ln);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--rd)}
+.up{position:relative;overflow:hidden;display:inline-flex;align-items:center}
+.up input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.st{font-size:14px;color:var(--mu);min-height:22px}
+.prog{height:8px;border-radius:4px;background:var(--ln);overflow:hidden;margin:2px 0 6px}.prog[hidden]{display:none}
+.prog i{display:block;height:100%;width:0;background:var(--te);transition:width .2s}
+.seek{border:1px solid var(--rd);color:var(--rd);background:none;border-radius:999px;font-size:13px;font-weight:600;min-height:32px;padding:2px 10px;margin-left:4px}
+#nav[hidden]{display:none}
+.fig{position:relative;height:260px;border:1px solid var(--ln);border-radius:12px;background:var(--bg);margin-top:8px}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.fig .empty[hidden]{display:none}
+.fig .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--mu);font-size:15px}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mu);margin-top:6px}
+.key i{display:inline-block;width:22px;height:0;border-top:3px solid var(--rd);vertical-align:middle;margin-right:5px}
+.key i.d{border-top:3px dashed var(--te)}
+audio{width:100%;margin-top:10px;height:40px}
+.vn{margin:8px 0 10px;background:var(--bg);border:1px solid var(--ln)}
+.vn h4{font-size:15px;margin:12px 0 2px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.vn p{margin:2px 0 6px;font-size:14px;color:var(--mu)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--ln);background:var(--pa);border-radius:999px;padding:2px 10px;font-size:14px;white-space:nowrap}
+.chip i{font-style:normal;color:var(--te);margin-left:4px}
+.say{border:1px solid var(--te);color:var(--te);background:none;border-radius:999px;font-size:13px;font-weight:600;min-height:32px;padding:2px 10px}
+</style>
+  <aside class="desk" aria-labelledby="dh">
+    <h2 id="dh">3. Practise</h2>
+    <div class="seg" role="group" aria-label="Practice unit">
+      <button id="uS" aria-pressed="true">Sentence</button><button id="uP" aria-pressed="false">Paragraph</button><button id="uW" aria-pressed="false">Whole speech</button>
+    </div>
+    <div class="ctl" id="nav"><button class="btn" id="prev">‹ Previous</button><span class="sm mu" id="pos"></span><button class="btn" id="next">Next ›</button></div>
+    <div class="tgt big" id="tgt"></div>
+    <details class="vn" id="vnd" open><summary>Vietnamese speaker checklist for this text</summary><div id="vn"></div></details>
+    <div class="ctl">
+      <button class="btn" id="play">▶ Model</button>
+      <button class="btn" id="playC">▶ Model in chunks</button>
+      <button class="btn" id="mel" title="Hear the intonation as a hum: da-da-DAA-da">♪ Melody</button>
+      <select id="voice" aria-label="Model voice"></select>
+      <label class="sm">Speed <input type="range" id="rate" min="0.6" max="1.2" step="0.05" value="0.9" style="width:90px"></label>
+    </div>
+    <div class="ctl">
+      <button class="btn rec" id="rec">● Record</button>
+      <span class="btn up" id="upw">Upload a recording<input type="file" id="file" accept="audio/*,video/mp4,.m4a,.mp3,.wav,.webm,.ogg,.aac"></span>
+      <span class="meter" aria-hidden="true"><i id="lvl"></i></span>
+      <span class="sm mu" id="tm"></span>
+    </div>
+    <div class="st" id="st" role="status"></div>
+    <div class="prog" id="prog" hidden><i id="progi"></i></div>
+    <div class="fig" id="fig"><canvas id="cv"></canvas><div class="empty" id="emp">Record yourself reading the text above.<br>Your pitch line will appear here, over the dashed target shape.</div></div>
+    <div class="key" id="key"></div>
+    <audio id="aud" controls hidden></audio>
+    <div class="ctl"><span id="cmpRow" hidden><button class="btn" id="cmp">▶ Model, then me</button></span><a class="btn" id="dl" download hidden>⬇ Save this recording</a></div>
+    <div id="fb"></div>
+  </aside>
+</main>
+
+<style>
+.sc{display:flex;gap:18px;align-items:center;margin:14px 0 8px;padding:14px 16px;border:1px solid var(--ln);border-radius:14px;flex-wrap:wrap}
+.scn b{font-size:clamp(44px,7vw,58px);font-weight:800;line-height:1}.scn span{color:var(--mu);font-weight:600}
+.scm{flex:1;min-width:220px}
+.bd{display:inline-block;font-weight:800;padding:2px 10px;border-radius:999px;font-size:14px}
+.bd.ok{background:var(--te);color:var(--on)}.bd.st{background:var(--tes);color:var(--te)}.bd.dv{background:var(--rds);color:var(--rd)}.bd.nw{background:var(--rd);color:var(--on)}
+.scale{position:relative;height:10px;border-radius:5px;margin:26px 0 4px}
+.scale .mk{position:absolute;top:-20px;transform:translateX(-50%);font-size:12px;color:var(--mu);white-space:nowrap}
+.scale .mk::after{content:"";position:absolute;left:50%;top:16px;height:14px;border-left:1px dashed var(--mu)}
+.scale i{position:absolute;top:-5px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--pa);border:4px solid var(--ink)}
+.sub{margin:6px 0 4px}
+.sr{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) 2.6em;gap:2px 10px;align-items:center;font-size:14px;padding:5px 0;border-bottom:1px solid var(--ln)}
+.sr small{grid-column:1/-1;color:var(--mu);font-size:13px}.sr b{text-align:right}
+.bar{height:8px;background:var(--ln);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%}
+@media(max-width:520px){.sr{grid-template-columns:minmax(0,1fr) 5em 2.4em}}
+.pi{border:1px solid var(--ln);border-left:5px solid var(--rd);border-radius:12px;padding:12px 14px;margin:10px 0}
+.pi h4{margin:0 0 4px;font-size:16px}.pi .why{margin:4px 0;font-size:15px}
+.pi q,.gt{display:block;font:17px/1.55 Newsreader,Georgia,serif;margin:6px 0;quotes:none}
+.pi q b,.gt b{color:var(--rd);text-transform:uppercase}
+.pi ol{margin:6px 0;padding-left:22px}.pi li{margin-bottom:4px;font-size:15px}
+.dr{border:1px solid var(--te);color:var(--te);background:none;border-radius:999px;font-size:13px;font-weight:600;min-height:36px;padding:2px 12px;margin:4px 6px 0 0}
+.gr{border-bottom:1px solid var(--ln);padding:10px 0}
+.gs{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px}
+.bdg{font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--tes);color:var(--te);white-space:nowrap}.bdg.ok{background:var(--te);color:var(--on)}
+.card .bdg{position:absolute;right:10px;bottom:6px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 10px}
+@media(max-width:520px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{border:1px solid var(--ln);border-radius:12px;padding:10px}
+.tile b{display:block;font-size:clamp(20px,3vw,26px);font-weight:800;white-space:nowrap}
+.tile span{font-size:13px;color:var(--mu)}
+.tips{margin:6px 0 10px;padding-left:20px}
+.tips li{margin-bottom:6px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0 12px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--ln);vertical-align:top}
+th{font-weight:600;color:var(--mu)}
+td.r{text-align:right;white-space:nowrap}
+.ok{color:var(--te);font-weight:700}.no{color:var(--rd);font-weight:700}
+.miss{color:var(--rd);text-decoration:underline wavy}
+h3{font-size:17px;margin:14px 0 4px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mu)}.stack td:empty{display:none}}
+details{background:var(--pa);border:1px solid var(--ln);border-radius:14px;padding:12px 16px;margin-top:8px}
+summary{font-weight:600;cursor:pointer;min-height:32px}
+details li{margin-bottom:6px}
+</style>
+<section class="band">
+  <details>
+    <summary>Notes for teachers: what the tool measures and its limits</summary>
+    <ul>
+      <li><b>Map.</b> Sentences are split into thought groups at punctuation, and long stretches are split before linking words (and, but, because, which, when…). The focus word defaults to the last content word in each group. Statements and wh-questions end falling, yes/no questions end rising, and non-final groups are marked "continue". These are teaching defaults (roughly the last-lexical-item rule), so learners should edit them for contrast or given information.</li>
+      <li><b>Pitch.</b> Fundamental frequency is estimated in the browser (normalised autocorrelation, 10 ms steps) and shown in semitones relative to the speaker's own median, so male and female voices are comparable.</li>
+      <li><b>Pitch range</b> = spread between the 10th and 90th percentile of voiced pitch. Under about 4 semitones is reported as flat. Treat this as a rough guide, not a norm.</li>
+      <li><b>Pauses</b> are silences of 250 ms or more. They are matched to expected group boundaries by position in the text, so the alignment is approximate.</li>
+      <li><b>Endings</b> compare the slope of the last stretch of voicing in each group (more than ±1.5 semitones counts as a rise or fall) with the marked tone. <b>Focus</b> checks whether the pitch peak in a falling group lands within one word of the marked focus word.</li>
+      <li><b>Machine listener</b> (live recording in Chrome or Edge only) uses the browser's speech recogniser, which sends audio to the browser vendor's server. It is a rough intelligibility check, not an accent score.</li>
+      <li><b>Vietnamese speaker checklist.</b> Linking marks (‿) join a word ending in a consonant sound to a following word beginning with a vowel sound inside the same thought group. Dotted endings flag -ed and -s endings (with their predicted sound), final clusters, <i>n't</i>, and final consonants that do not occur, or occur only unreleased, in Vietnamese syllable codas (e.g., /b d g f v l s z ʃ tʃ dʒ θ/). Function words are left unmarked and listed instead as weak forms. Both are spelling-based guesses, so a few words will be marked wrongly (e.g., -sed can be /st/ or /zd/). After recording, extra pauses are traced to the nearest word boundary to show broken links, and words missed by the machine listener are cross-checked against marked endings. The release of final consonants is not measured acoustically; without the machine listener, learners get a self-check prompt instead.</li>
+      <li><b>Model voice</b> uses the device's built-in text-to-speech. It does not follow the edited focus marks, so present it as one possible reading.</li>
+      <li><b>Three practice units.</b> <i>Sentence</i> and <i>Paragraph</i> give the full group-by-group check. Paragraphs follow the line breaks in the text; a paragraph longer than about 6 sentences or 120 words is split into shorter parts, so each part takes under a minute to say. <i>Whole speech</i> (up to 10 minutes) reports only measures that stay reliable over a long recording: speaking time, words per minute, typical pitch range (the median of 20-second windows, which is less affected by the voice getting lower and more tired over time), flat stretches, pauses compared with the number of group boundaries, and long pauses of 2 s or more. Places in the text are estimated from timing, so they are approximate (within a sentence or two).</li>
+      <li><b>Score (1–10).</b> Sentence and Paragraph: pitch movement 20%, rise/fall endings 20%, focus-word stress 15%, thought groups and pauses 15%, pace 10%, word clarity 20% (live recording in Chrome or Edge only; otherwise its weight is shared among the others). Whole speech: pitch movement 30%, no flat stretches 15%, pausing 15%, no long pauses 10%, pace 10%, word clarity 20%. Each part is scored 0–10 and the weighted total is mapped to 1–10. Levels: <b>Stable</b> from 6.0, <b>Achieved</b> from 8.0. A sentence or paragraph is <b>complete</b> after 2 Achieved attempts in a row; the whole speech after one. These cut-offs are starting values chosen for practice, not validated norms: pilot them with a few students and adjust (they are the TEACHER SETTINGS line in the file). The score is for self-practice and should not be used as a test mark.</li>
+      <li><b>Feedback and drills.</b> The practice plan lists the three most important problems, each tied to a specific thought group or word, with the measurement behind it and step-by-step practice. <i>♪ Melody</i> plays the target intonation as a hum (stressed syllables long and high, small words short and low) so learners can hum it before saying the words. <i>▶ You</i> replays the learner's own version of that group. Pronunciation feedback is word-level: when the machine listener hears a different word (e.g., “work” for “worked”), the tool compares the two spellings to suggest a likely cause (lost ending, unclear final or first sound, unclear vowel). It does not analyse individual phonemes; that would need a dedicated pronunciation-assessment service.</li>
+      <li><b>Teacher dashboard.</b> When the page is opened from a class link made in the teacher dashboard (it adds <code>?api=…&amp;class=…</code> to the address), learners enter their student ID and every scored attempt is sent to the teacher's Google Sheet: scores, measurements, issue types and missed words, but never the recording. Results are kept on the device until they are sent. Progress is stored per student ID, so a shared lab computer keeps each learner's progress apart. <i>Save this recording</i> downloads the take with the student ID in the file name, for submitting first and last recordings.</li>
+      <li><b>Hosting.</b> Live recording needs the page to be served over HTTPS (any static host works). If the microphone is blocked, learners can record on a phone and upload the file. Nothing is stored on a server; the speech text and marks are saved only in the learner's own browser.</li>
+    </ul>
+  </details>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SAMPLE="Good morning, everyone. Today I want to talk about a small habit that changed my life: reading for ten minutes before bed. Last year, I felt tired, stressed and distracted all the time. I tried many apps, but nothing really worked. Then a friend gave me a short novel and said, just read a few pages tonight. So I did, and I slept better than I had in months. Have you ever noticed how your phone keeps your mind busy at night? If we replace the screen with a book, we give our brain a chance to slow down. My challenge for you is simple. Tonight, put your phone away and read for ten minutes.";
+const FW=new Set("a an the and or but nor so yet for of to in on at by with from up about into over after before under between through during without within upon as than that this these those there here it its it's i me my mine we us our ours you your yours he him his she her hers they them their theirs is am are was were be been being do does did have has had will would shall should can could may might must what which who whom whose when where why how if then because while although though just also too all some any each every one such own same other really i'm you're we're they're he's she's that's there's let's i've you've we've i'll you'll we'll i'd".split(' '));
+const WH=new Set("what where when why who whom whose which how".split(' '));
+const CONN=new Set("and but because which that when if so while although though where who or since unless until whereas".split(' '));
+const WEAK={a:'ə',an:'ən',the:'ðə',to:'tə',of:'əv',for:'fə',and:'ən',can:'kən',at:'ət',from:'frəm',was:'wəz',were:'wə',some:'səm',than:'ðən',as:'əz',but:'bət',are:'ə',have:'həv',has:'həz',do:'də',does:'dəz',you:'jə',your:'jə',them:'ðəm',us:'əs',or:'ə',that:'ðət'};
+const EDX=new Set("need red bed shed feed seed speed bleed hundred naked wicked sacred bred fed led wed shred indeed weed greed breed proceed exceed succeed".split(' '));
+const SX=new Set("always perhaps news series less unless across famous various previous obvious serious gas chaos lens canvas atlas bonus campus virus focus status crisis basis analysis thesis".split(' '));
+const VOW=/[aeiouy]/;
+function ending(c){
+  if(!c||/\d/.test(c))return null;
+  if(/n't$/.test(c))return {n:3,lab:'/nt/'};
+  if(c.includes("'")||FW.has(c)||c.length<3)return null;
+  const L=c.length;
+  if(/ed$/.test(c)&&L>3&&!EDX.has(c)){const p=c[L-3],q=c[L-4]||'';
+    const lab=/[td]/.test(p)?'/ɪd/':p==='s'&&VOW.test(q)?'/d/ or /t/':/[pkfsxc]/.test(p)||/sh|ch/.test(c.slice(-4,-2))?'/t/':'/d/';return {n:2,lab:'-ed '+lab}}
+  if(/s$/.test(c)&&!/(ss|us|is|ous)$/.test(c)&&!SX.has(c)){
+    if(/(s|x|z|sh|ch)es$/.test(c))return {n:2,lab:'-s /ɪz/'};
+    if(/(ge|ce|se|ze)s$/.test(c))return {n:1,lab:'-s /ɪz/'};
+    let st=c.slice(0,-1);if(st.endsWith('e')&&st.length>2)st=st.slice(0,-1);
+    return {n:1,lab:/(th|ph|gh)$/.test(st)||/[ptkf]$/.test(st)?'-s /s/':'-s /z/'}}
+  const cl=c.match(/(nch|nge|nce|st|nd|nt|ld|lt|ct|ft|sk|sp|mp|nk|xt|pt)$/);if(cl)return {n:cl[1].length,lab:'cluster'};
+  const sg=[[/x$/,1,'/ks/'],[/(ve)$/,2,'/v/'],[/(sh)$/,2,'/ʃ/'],[/(tch|ch)$/,0,'/tʃ/'],[/(dge|ge)$/,0,'/dʒ/'],[/(ll|le|l)$/,0,'/l/'],[/th$/,2,'/θ/'],[/ce$/,2,'/s/'],[/ze$/,2,'/z/'],[/se$/,2,'/s/ or /z/'],[/(ff|fe|f)$/,0,'/f/'],[/[^n]g$/,1,'/g/'],[/b$/,1,'/b/'],[/d$/,1,'/d/']];
+  for(const [re,n,lab] of sg){const m=c.match(re);if(m)return {n:n||m[1].length,lab:'final '+lab}}
+  return null}
+function endsCons(c){c=(c||'').replace(/'/g,'');if(!c||/\d/.test(c)||/(gh|w|y|a|i|o|u)$/.test(c))return false;if(/e$/.test(c))return c.length>3&&/[aeiouy][^aeiouy]+e$/.test(c);return true}
+function startsV(c){c=c||'';return (/^[aeiou]/.test(c)&&!/^(use|usu|uni|eu|one|once|uk)/.test(c))||/^(hour|honest|honou?r|heir)/.test(c)}
+function links(a,b){return !!(a&&b)&&!/[^A-Za-z0-9'’]$/.test(a.t)&&endsCons(a.c)&&startsV(b.c)}
+const clean=t=>t.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g,'');
+function wordHTML(w,en){if(!en||!S.showE)return esc(w.t);const m=w.t.match(/^(.*?[A-Za-z0-9])([^A-Za-z0-9]*)$/);if(!m)return esc(w.t);
+  const n=Math.min(en.n,m[1].length);return esc(m[1].slice(0,-n))+'<span class="en">'+esc(m[1].slice(-n))+'</span>'+esc(m[2])}
+const ARROW={fall:'↘',rise:'↗',cont:'→'},TNAME={fall:'fall',rise:'rise',cont:'continue'};
+const S={text:'',sents:[],cur:0,mode:'F',u:'s',hist:{},prog:{},showL:true,showE:true};
+
+function syl(w){w=w.replace(/[^a-z]/g,'');if(!w)return 1;if(w.length<=3)return 1;w=w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/,'').replace(/^y/,'');const m=w.match(/[aeiouy]{1,2}/g);return Math.max(1,m?m.length:1)}
+function parse(text){const out=[];let p=0;
+  for(const para of text.split(/\n+/).map(t=>t.replace(/\s+/g,' ').trim()).filter(t=>/[a-z0-9]/i.test(t))){
+    const ss=(para.match(/[^.!?]+(?:[.!?]+["'”’)\]]*|$)/g)||[]).map(s=>s.trim()).filter(s=>/[a-z0-9]/i.test(s)).map(build).filter(x=>x.words.length);
+    if(!ss.length)continue;
+    const wc=ss.reduce((a,x)=>a+x.words.length,0),n=Math.max(1,Math.ceil(Math.max(ss.length/6,wc/120))),tg=wc/n;let acc=0,k=0;
+    for(const x of ss){if(acc>0&&acc>=tg*0.85&&k<n-1){k++;acc=0}x.p=p+k;acc+=x.words.length;out.push(x)}
+    p+=k+1}
+  return out}
+function ensureParts(){S.sents.forEach((x,i)=>{if(x.p==null)x.p=Math.floor(i/5)})}
+const nParts=()=>S.sents.length?S.sents[S.sents.length-1].p+1:0;
+function idxs(){if(S.u==='w')return S.sents.map((x,i)=>i);if(S.u==='p'){const p=S.sents[S.cur].p;return S.sents.map((x,i)=>i).filter(i=>S.sents[i].p===p)}return [S.cur]}
+function build(s){
+  const words=[],br=new Set();
+  for(const tk of s.split(' ')){
+    if(!/[a-z0-9]/i.test(tk)){if(words.length&&/[-—–:;,(]/.test(tk))br.add(words.length-1);continue}
+    if(/^[("“‘]/.test(tk)&&words.length)br.add(words.length-1);
+    const c=tk.toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9']/g,'').replace(/^'+|'+$/g,'');
+    words.push({t:tk,c,s:/\d/.test(c)?Math.max(1,c.length-1):syl(c),k:!FW.has(c)});
+    if(/[,;:—–)]["'”’)]*$/.test(tk))br.add(words.length-1);
+  }
+  const last=words.length-1;br.delete(last);
+  let b=[...br,last].sort((a,c)=>a-c),changed=true;
+  while(changed){changed=false;let st=0;
+    for(const e of b){if(e-st+1>9){let best=-1,bd=99,mid=(st+e)/2;
+        for(let j=st+3;j<=e-2;j++)if(CONN.has(words[j].c)&&Math.abs(j-mid)<bd){bd=Math.abs(j-mid);best=j}
+        if(best>0){b.push(best-1);b.sort((a,c)=>a-c);changed=true;break}}
+      st=e+1}}
+  const end=s.replace(/["'”’)\]\s]+$/,'');
+  const x={text:s,words,bounds:b,focus:{},tone:{},q:/\?$/.test(end),wh:WH.has(words[0]&&words[0].c)};
+  defaults(x);return x;
+}
+function groupsOf(x){const g=[];let st=0;for(const e of x.bounds){g.push({s:st,e});st=e+1}return g}
+function defFocus(w,g){for(let j=g.e;j>=g.s;j--)if(w[j].k)return j;return g.e}
+function defaults(x){const gs=groupsOf(x),nf={},nt={};
+  gs.forEach((g,i)=>{const f=x.focus[g.e];nf[g.e]=(f!=null&&f>=g.s&&f<=g.e)?f:defFocus(x.words,g);
+    nt[g.e]=x.tone[g.e]||(i===gs.length-1?(x.q&&!x.wh?'rise':'fall'):'cont')});
+  x.focus=nf;x.tone=nt}
+
+const CF=(()=>{let c={};try{c=JSON.parse(localStorage.getItem('ic-cfg')||'{}')||{}}catch(e){}
+  try{const q=new URLSearchParams(location.search),api=q.get('api'),cl=q.get('class');
+    if(api&&/^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/.test(api))c.api=api;
+    if(cl&&/^[A-Za-z0-9._-]{2,20}$/.test(cl))c.cls=cl.toUpperCase();localStorage.setItem('ic-cfg',JSON.stringify(c))}catch(e){}
+  return c})();
+let SID='';try{SID=localStorage.getItem('ic-sid')||''}catch(e){}
+function loadProg(){try{S.prog=JSON.parse(localStorage.getItem('ic-prog:'+(SID||'_'))||'{}')||{}}catch(e){S.prog={}}}
+function save(){try{localStorage.setItem('ic-state',JSON.stringify({text:S.text,sents:S.sents,cur:S.cur,showL:S.showL,showE:S.showE}));localStorage.setItem('ic-prog:'+(SID||'_'),JSON.stringify(S.prog))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem('ic-state')||'null');if(d&&d.sents&&d.sents.length){S.text=d.text;S.sents=d.sents;S.cur=Math.min(d.cur||0,d.sents.length-1);S.showL=d.showL!==false;S.showE=d.showE!==false;loadProg();if(d.prog&&!Object.keys(S.prog).length&&!SID)S.prog=d.prog;ensureParts();return true}}catch(e){}return false}
+
+function sentHTML(x,si){const gs=groupsOf(x);
+  return '<div class="scr">'+gs.map((g,gi)=>{let h='<span class="g">';
+    for(let j=g.s;j<=g.e;j++){const w=x.words[j],en=ending(w.c),lk=S.showL&&j<g.e&&links(w,x.words[j+1]);
+      h+=`<button class="w${w.k?' k':''}${x.focus[g.e]===j?' f':''}" data-s="${si}" data-w="${j}"${en&&S.showE?` title="Ending ${en.lab}"`:''}>${wordHTML(w,en)}</button>${lk?'<span class="lk" title="Link these words" aria-label="link"></span>':' '}`}
+    const tn=x.tone[g.e];
+    return h+`<button class="tn" data-s="${si}" data-e="${g.e}" title="Tone: ${TNAME[tn]} (tap to change)" aria-label="Tone ${TNAME[tn]}, tap to change">${ARROW[tn]}</button><span class="pz">${gi===gs.length-1?'//':'/'}</span></span> `}).join('')+'</div>'}
+function renderMap(){const on=new Set(S.u==='w'?[]:idxs());
+  $('#cards').innerHTML=S.sents.map((x,i)=>{let h='';
+    if(i===0||S.sents[i-1].p!==x.p){const m=S.sents.filter(y=>y.p===x.p),wc=m.reduce((a,y)=>a+y.words.length,0);h=`<div class="part">Paragraph ${x.p+1}<span>sentences ${i+1}–${i+m.length} · ${wc} words ${badge('p:'+x.text)}</span></div>`}
+    return h+`<div class="card${on.has(i)?' on':''}" data-c="${i}"><span class="n">${i+1}</span>${sentHTML(x,i)}${badge('s:'+x.text)}</div>`}).join('');
+  const np=nParts(),dn=S.sents.filter((x,i)=>(i===0||S.sents[i-1].p!==x.p)&&S.prog['p:'+x.text]&&S.prog['p:'+x.text].done).length,W=S.prog.whole;
+  $('#psum').innerHTML=`<b>Progress:</b> ${dn} of ${np} paragraph${np>1?'s':''} complete · whole speech ${W?(W.done?'<span class="bdg ok">✓ complete</span>':'best '+W.best.toFixed(1)):'not tried yet'}`}
+function badge(k){const P=S.prog[k];return !P?'':P.done?'<span class="bdg ok">✓ complete</span>':`<span class="bdg">best ${P.best.toFixed(1)}</span>`}
+function renderTgt(){renderVN();$('#tgt').innerHTML=idxs().map(i=>sentHTML(S.sents[i],i)).join('');
+  $('#nav').hidden=S.u==='w';$('#mel').hidden=S.u==='w';const P=S.sents[S.cur].p;
+  if(S.u==='p'){$('#pos').textContent=`Paragraph ${P+1} of ${nParts()}`;$('#prev').disabled=P===0;$('#next').disabled=P>=nParts()-1}
+  else{$('#pos').textContent=`Sentence ${S.cur+1} of ${S.sents.length}`;$('#prev').disabled=S.cur===0;$('#next').disabled=S.cur>=S.sents.length-1}
+  for(const [id,m] of [['#uS','s'],['#uP','p'],['#uW','w']])$(id).setAttribute('aria-pressed',S.u===m);
+  $('#key').innerHTML=S.u==='w'?'<span>Each bar = 20 seconds of speech. Bar height = pitch range.</span><span style="color:var(--rd)">Red = flat (under 4 semitones)</span><span>Tap a bar to listen to that part.</span>':'<span><i></i>your pitch</span><span><i class="d"></i>target shape (focus up, then the tone)</span><span>shaded = pause</span>';
+  $('#emp').innerHTML=S.u==='w'?'Record the whole speech (up to 10 minutes).<br>You will see how your pitch range changes over time and where it goes flat.':'Record yourself reading the text above.<br>Your pitch line will appear here, over the dashed target shape.'}
+let vnSay={L:[],E:[]};
+function renderVN(){const u=unit(),pairs=[],seen=new Set(),ends=new Map(),weak=new Map();
+  u.groups.forEach(g=>{for(let j=g.s;j<g.e;j++)if(links(u.words[j],u.words[j+1])){const t=clean(u.words[j].t)+'‿'+clean(u.words[j+1].t);if(!seen.has(t.toLowerCase())){seen.add(t.toLowerCase());pairs.push(t)}}});
+  u.words.forEach(w=>{const e=ending(w.c);if(e&&!ends.has(w.c))ends.set(w.c,{t:clean(w.t),lab:e.lab});if(WEAK[w.c]&&!weak.has(w.c))weak.set(w.c,WEAK[w.c])});
+  vnSay={L:pairs.map(p=>p.replace('‿',' ')),E:[...ends.values()].map(e=>e.t)};
+  const chips=a=>'<div class="chips">'+a.join('')+'</div>',sb=k=>synth?`<button class="say" data-say="${k}">▶ Hear them</button>`:'';
+  let h='';
+  h+=`<h4>Link these words ${pairs.length?sb('L'):''}</h4><p>Carry the final consonant onto the next vowel: <i>talk<span class="lk"></span>about</i> sounds like “tal-kabout”. Don't stop or put a catch in the throat before the vowel.</p>`+(pairs.length?chips(pairs.map(p=>`<span class="chip">${esc(p).replace('‿','<span class="lk"></span>')}</span>`)):'<p>No consonant-to-vowel links in this text.</p>');
+  h+=`<h4>Say the endings ${ends.size?sb('E'):''}</h4><p>Vietnamese syllables end in only a few sounds, with /p t k/ unreleased. English endings such as -s, -ed, clusters, /l/, /v/, /ʃ/ must be heard, especially before a vowel or a pause.</p>`+(ends.size?chips([...ends.values()].map(e=>`<span class="chip">${esc(e.t)}<i>${esc(e.lab)}</i></span>`)):'<p>No tricky endings found.</p>');
+  if(weak.size)h+=`<h4>Keep small words weak</h4><p>Unstressed function words are short, with a reduced vowel. Giving every syllable equal weight, as in Vietnamese, hides your focus words.</p>`+chips([...weak].map(([w,ip])=>`<span class="chip">${esc(w)}<i>/${ip}/</i></span>`));
+  $('#vn').innerHTML=h}
+function renderAll(){renderMap();renderTgt();save()}
+
+function unit(){const ix=idxs(),words=[],groups=[],si=[];
+  for(const i of ix){const x=S.sents[i],off=words.length;words.push(...x.words);x.words.forEach(()=>si.push(i));
+    groupsOf(x).forEach(g=>groups.push({s:g.s+off,e:g.e+off,f:x.focus[g.e]+off,tone:x.tone[g.e]}))}
+  return {words,groups,si,mode:S.u,label:S.u==='w'?'Whole speech':S.u==='p'?`Paragraph ${S.sents[ix[0]].p+1}`:`Sentence ${ix[0]+1}`,key:S.u==='w'?'whole':S.u+':'+S.sents[ix[0]].text,texts:ix.map(i=>S.sents[i].text)}}
+
+function setStatus(t){$('#st').textContent=t}
+function showMain(){const on=S.sents.length>0;$('#main').hidden=!on;$('#inp').classList.toggle('min',on);
+  if(on){const n=S.sents.reduce((a,x)=>a+x.words.length,0);$('#sum').textContent=`${nParts()} paragraph${nParts()>1?'s':''}, ${S.sents.length} sentences, ${n} words (about ${Math.max(1,Math.round(n/130))} min)`}}
+$('#txt').addEventListener('input',()=>{const n=($('#txt').value.match(/\S+/g)||[]).length;$('#cnt').textContent=n?n+' words':''});
+$('#sample').onclick=()=>{$('#txt').value=SAMPLE;$('#txt').dispatchEvent(new Event('input'))};
+$('#build').onclick=()=>{const t=$('#txt').value.trim();if(!t){setStatus('');$('#cnt').textContent='Paste a speech first.';return}
+  S.text=t;S.sents=parse(t);S.cur=0;S.hist={};clearResult();showMain();renderAll()};
+$('#edit').onclick=()=>{$('#inp').classList.remove('min');$('#txt').focus()};
+$('#reset').onclick=()=>{S.sents=parse(S.text);S.cur=Math.min(S.cur,S.sents.length-1);renderAll()};
+const setMode=m=>{S.mode=m;$('#mF').setAttribute('aria-pressed',m==='F');$('#mP').setAttribute('aria-pressed',m==='P')};
+$('#shL').onchange=e=>{S.showL=e.target.checked;renderAll()};$('#shE').onchange=e=>{S.showE=e.target.checked;renderAll()};
+$('#mF').onclick=()=>setMode('F');$('#mP').onclick=()=>setMode('P');
+const go=d=>{if(S.u==='p'){const t=S.sents[S.cur].p+d,i=S.sents.findIndex(x=>x.p===t);if(i>=0){S.cur=i;clearResult();renderAll()}return}
+  const i=S.cur+d;if(i>=0&&i<S.sents.length){S.cur=i;clearResult();renderAll()}};$('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);
+const setU=m=>{if(S.u===m)return;S.u=m;$('#vnd').open=m!=='w';clearResult();renderAll()};
+$('#uS').onclick=()=>setU('s');$('#uP').onclick=()=>setU('p');$('#uW').onclick=()=>setU('w');
+
+function pick(i){if(S.u==='w'||i===S.cur)return;const same=S.u==='p'&&S.sents[i].p===S.sents[S.cur].p;S.cur=i;if(!same)clearResult()}
+document.addEventListener('click',e=>{
+  const sy=e.target.closest('[data-say]');if(sy){const l=vnSay[sy.dataset.say]||[];if(l.length&&synth){speak([l.join('. ')+'.'],null,Math.min(+$('#rate').value,0.8))}return}
+  const dr=e.target.closest('[data-dr]');if(dr){drill(dr);return}
+  const w=e.target.closest('.w'),tn=e.target.closest('.tn'),cd=e.target.closest('.card');
+  if(tn){const x=S.sents[+tn.dataset.s],k=+tn.dataset.e,o=['fall','rise','cont'];x.tone[k]=o[(o.indexOf(x.tone[k])+1)%3];renderAll();return}
+  if(w){const si=+w.dataset.s,j=+w.dataset.w,x=S.sents[si];
+    if(S.mode==='F'){const g=groupsOf(x).find(g=>j>=g.s&&j<=g.e);x.focus[g.e]=j}
+    else if(j<x.words.length-1){const i=x.bounds.indexOf(j);if(i>=0)x.bounds.splice(i,1);else{x.bounds.push(j);x.bounds.sort((a,b)=>a-b)}defaults(x)}
+    pick(si);renderAll();return}
+  if(cd&&S.u!=='w'){const i=+cd.dataset.c;if(i!==S.cur){pick(i);renderAll()}}
+  const gp=e.target.closest('[data-gop]');if(gp){const i=S.sents.findIndex(x=>x.p===+gp.dataset.gop);if(i>=0){S.u='p';S.cur=i;$('#vnd').open=true;clearResult();renderAll();$('.desk').scrollIntoView({behavior:'smooth',block:'start'})}return}
+  const sk=e.target.closest('[data-seek]');if(sk){const a=$('#aud');a.currentTime=+sk.dataset.seek;a.play().catch(()=>{})}
+});
+
+/* ---------- model voice ---------- */
+const synth=window.speechSynthesis;let voices=[];
+function loadVoices(){if(!synth){$('#voice').innerHTML='<option>No speech voice in this browser</option>';$('#play').disabled=$('#playC').disabled=true;return}
+  voices=synth.getVoices().filter(v=>/^en/i.test(v.lang));
+  const pref=voices.findIndex(v=>/en[-_]US/i.test(v.lang)&&/google|natural|samantha|aria|jenny/i.test(v.name));
+  $('#voice').innerHTML=voices.length?voices.map((v,i)=>`<option value="${i}">${esc(v.name)} (${esc(v.lang)})</option>`).join(''):'<option value="-1">Default English voice</option>';
+  if(pref>=0)$('#voice').value=pref}
+if(synth){loadVoices();synth.onvoiceschanged=loadVoices}else loadVoices();
+function speak(texts,after,rate){if(!synth)return;synth.cancel();
+  texts.forEach((t,i)=>{const u=new SpeechSynthesisUtterance(t);const v=voices[+$('#voice').value];u.lang=v?v.lang:'en-US';if(v)u.voice=v;u.rate=rate||+$('#rate').value;
+    if(i===texts.length-1&&after)u.onend=after;synth.speak(u)})}
+$('#play').onclick=()=>{if(synth&&synth.speaking){synth.cancel();return}speak(unit().texts)};
+$('#playC').onclick=()=>{if(synth&&synth.speaking){synth.cancel();return}const u=unit();speak(u.groups.map(g=>u.words.slice(g.s,g.e+1).map(w=>w.t).join(' ')))};
+$('#cmp').onclick=()=>speak(unit().texts,()=>{const a=$('#aud');a.currentTime=0;a.play().catch(()=>{})});
+
+/* ---------- recording ---------- */
+let actx=null,rec=null,stream=null,chunks=[],raf=0,t0=0,tick=0,reco=null,heard=[];
+const SRc=window.SpeechRecognition||window.webkitSpeechRecognition;
+function ctx(){if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();return actx}
+let recoOn=false,recoEnd=null,recoFails=0;
+function newReco(){const r=new SRc();r.lang='en-US';r.continuous=true;r.interimResults=false;
+  r.onresult=e=>{recoFails=0;for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)heard.push(e.results[i][0].transcript)};
+  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')recoOn=false};
+  r.onend=()=>{if(recoOn&&recoFails<30){recoFails++;setTimeout(()=>{if(!recoOn){recoEnd&&recoEnd();return}try{reco=newReco();reco.start()}catch(e){recoEnd&&recoEnd()}},150)}else if(recoEnd)recoEnd()};
+  return r}
+function startReco(){heard=[];reco=null;recoEnd=null;recoFails=0;if(!SRc)return;try{recoOn=true;reco=newReco();reco.start()}catch(e){reco=null;recoOn=false}}
+function stopReco(){return new Promise(r=>{if(!reco)return r(null);recoOn=false;let done=false;const fin=()=>{if(!done){done=true;r(heard.join(' '))}};recoEnd=fin;try{reco.stop()}catch(e){fin()}setTimeout(fin,2500)})}
+function needId(){if(CF.api&&!SID){setStatus('Enter your student ID at the top of the page first, so your teacher receives your results.');const i=$('#sid');if(i){i.focus();i.scrollIntoView({block:'center'})}return true}return false}
+async function startRec(){if(needId())return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){setStatus('Live recording is not available here. Record on your phone and use "Upload a recording".');return}
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:true}})}
+  catch(e){setStatus('The microphone is blocked on this page. Allow microphone access, or record on your phone and use "Upload a recording".');return}
+  if(synth)synth.cancel();
+  chunks=[];rec=new MediaRecorder(stream);rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  rec.onstop=async()=>{cancelAnimationFrame(raf);clearInterval(tick);$('#lvl').style.width='0';stream.getTracks().forEach(t=>t.stop());
+    const txt=await stopReco();const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});handle(blob,txt,'live')};
+  const c=ctx();try{await c.resume()}catch(e){}
+  const an=c.createAnalyser();an.fftSize=1024;c.createMediaStreamSource(stream).connect(an);const buf=new Float32Array(an.fftSize);
+  const loop=()=>{an.getFloatTimeDomainData(buf);let s=0;for(const v of buf)s+=v*v;$('#lvl').style.width=Math.min(100,Math.sqrt(s/buf.length)*400)+'%';raf=requestAnimationFrame(loop)};loop();
+  rec.start();startReco();t0=Date.now();
+  tick=setInterval(()=>{const s=(Date.now()-t0)/1000;$('#tm').textContent=mmss(s)+' / 10:00';if(s>=600)stopRec()},250);
+  $('#rec').textContent='■ Stop';setStatus('Recording… read the text, then press Stop.')}
+const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+function stopRec(){if(rec&&rec.state==='recording'){rec.stop();$('#rec').textContent='● Record';setStatus('Analysing…')}}
+$('#rec').onclick=()=>{if(rec&&rec.state==='recording')stopRec();else startRec()};
+$('#file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f||needId())return;setStatus('Analysing '+f.name+'…');handle(f,null,'upload')};
+
+/* ---------- pitch analysis ---------- */
+async function decode(blob){const ab=await blob.arrayBuffer();const c=ctx();
+  const buf=await new Promise((res,rej)=>{const p=c.decodeAudioData(ab,res,rej);if(p&&p.catch)p.catch(rej)});
+  try{const sr=16000,len=Math.max(1,Math.ceil(buf.duration*sr));const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+    const oc=new OC(1,len,sr);const src=oc.createBufferSource();src.buffer=buf;src.connect(oc.destination);src.start();
+    return {x:(await oc.startRendering()).getChannelData(0),sr}}
+  catch(e){const n=buf.length,x=new Float32Array(n);for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<n;i++)x[i]+=d[i]/buf.numberOfChannels}return {x,sr:buf.sampleRate}}}
+const med=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]};
+const pct=(a,p)=>{const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(p*s.length))]};
+function track(x0,sr0,prog){
+  const D=Math.max(1,Math.round(sr0/8000)),sr=sr0/D,x=new Float32Array(Math.floor(x0.length/D));
+  for(let i=0;i<x.length;i++){let s=0;for(let k=0;k<D;k++)s+=x0[i*D+k];x[i]=s/D}
+  const N=Math.round(0.04*sr),H=Math.round(0.01*sr),minL=Math.floor(sr/450),maxL=Math.ceil(sr/70),nF=x.length>=N+maxL?Math.floor((x.length-N-maxL)/H)+1:0;
+  const f0=new Float32Array(nF),rms=new Float32Array(nF),w=new Float32Array(N),p=new Float64Array(N+1),ns=new Float32Array(maxL+2);
+  for(let fi=0;fi<nF;fi++){const o=fi*H;let e=0,m=0;for(let k=0;k<N;k++)m+=x[o+k];m/=N;for(let k=0;k<N;k++)e+=(x[o+k]-m)**2;rms[fi]=Math.sqrt(e/N)}
+  const lo0=pct(rms,.15),hi0=pct(rms,.95),gate=lo0+0.06*(hi0-lo0);
+  for(let fi=0;fi<nF;fi++){if(prog&&fi%500===0)prog(fi/nF);if(rms[fi]<=gate)continue;const o=fi*H;let m=0;for(let k=0;k<N;k++)m+=x[o+k];m/=N;
+    for(let k=0;k<N;k++){w[k]=x[o+k]-m;p[k+1]=p[k]+w[k]*w[k]}
+    if(p[N]<1e-7)continue;
+    let gmax=0;for(let t=minL-1;t<=maxL+1;t++){let a=0;for(let k=0;k<N-t;k++)a+=w[k]*w[k+t];const d=p[N-t]+(p[N]-p[t]);ns[t]=d>0?2*a/d:0;if(t>=minL&&t<=maxL&&ns[t]>gmax)gmax=ns[t]}
+    if(gmax<0.6)continue;const th=0.86*gmax;
+    for(let t=minL;t<=maxL;t++)if(ns[t]>=th&&ns[t]>=ns[t-1]&&ns[t]>=ns[t+1]){const a=ns[t-1],b=ns[t],c=ns[t+1],dn=a-2*b+c;f0[fi]=sr/(t+(dn?(a-c)/(2*dn):0));break}}
+  const lo=pct(rms,.15),hi=pct(rms,.95),thr=lo+0.12*(hi-lo),sp=Array.from(rms,r=>r>thr);
+  for(let i=0;i<nF;i++)if(!sp[i]||rms[i]<lo+0.06*(hi-lo))f0[i]=0;
+  const vs=[];for(const v of f0)if(v)vs.push(v);const m0=med(vs);
+  if(m0)for(let i=0;i<nF;i++){if(f0[i]>1.8*m0)f0[i]/=2;else if(f0[i]&&f0[i]<0.56*m0)f0[i]*=2}
+  const sm=new Float32Array(nF);for(let i=0;i<nF;i++){if(!f0[i])continue;const n=[];for(let j=i-2;j<=i+2;j++)if(j>=0&&j<nF&&f0[j])n.push(f0[j]);sm[i]=med(n)}
+  for(let i=0;i<nF;){if(!sm[i]){i++;continue}let j=i;while(j<nF&&sm[j])j++;if(j-i<4)for(let k=i;k<j;k++)sm[k]=0;i=j}
+  const v2=[];for(const v of sm)if(v)v2.push(v);const md=med(v2);
+  const st=Array.from(sm,v=>v&&md?12*Math.log2(v/md):NaN);
+  let segs=[];for(let i=0;i<nF;){if(!sp[i]){i++;continue}let j=i;while(j<nF&&sp[j])j++;segs.push({a:i,b:j});i=j}
+  const mg=[];for(const s of segs){const l=mg[mg.length-1];if(l&&s.a-l.b<25)l.b=s.b;else mg.push({...s})}
+  segs=mg.filter(s=>s.b-s.a>=10);
+  return {st,segs,hop:H/sr,md,nF}}
+function runTrack(x,sr){return new Promise(res=>{let wk=null,url=null;
+  const bar=v=>{$('#prog').hidden=false;$('#progi').style.width=Math.round(v*100)+'%'};bar(0);
+  const local=()=>{setTimeout(()=>{const r=track(x,sr);$('#prog').hidden=true;res(r)},30)};
+  try{const src=['const pct='+pct.toString(),'const med='+med.toString(),track.toString(),'onmessage=e=>{const r=track(e.data.x,e.data.sr,p=>postMessage({p}));postMessage({r})}'].join('\n');
+    url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));wk=new Worker(url)}catch(e){local();return}
+  wk.onmessage=e=>{if(e.data.r){$('#prog').hidden=true;wk.terminate();URL.revokeObjectURL(url);res(e.data.r)}else bar(e.data.p)};
+  wk.onerror=ev=>{ev.preventDefault&&ev.preventDefault();wk.terminate();local()};
+  wk.postMessage({x,sr})})}
+
+/* ---------- evaluation ---------- */
+function evaluate(u,A){
+  const {segs,st}=A;if(!segs.length)return null;
+  const T0=segs[0].a,T1=segs[segs.length-1].b,speechF=segs.reduce((a,s)=>a+s.b-s.a,0);
+  const pauses=[];for(let i=0;i<segs.length-1;i++)pauses.push({a:segs[i].b,b:segs[i+1].a,c:(segs[i].b+segs[i+1].a)/2,used:false});
+  const pos=(ga,gb,fr)=>{const cl=segs.map(s=>({a:Math.max(s.a,ga),b:Math.min(s.b,gb)})).filter(s=>s.b>s.a);const tot=cl.reduce((a,s)=>a+s.b-s.a,0);if(!tot)return ga+(gb-ga)*fr;let r=fr*tot;for(const s of cl){if(r<=s.b-s.a)return s.a+r;r-=s.b-s.a}return gb};
+  const sy=u.words.map(w=>w.s),cum=[0];sy.forEach(s=>cum.push(cum[cum.length-1]+s));const tot=cum[cum.length-1];
+  const G=u.groups,tol=Math.max(40,0.45*(T1-T0)/G.length);let pi=0;const bf=[T0],bm=[];let matched=0;
+  for(let i=0;i<G.length-1;i++){const ef=pos(T0,T1,cum[G[i].e+1]/tot);let best=-1,bd=1e9;
+    for(let k=pi;k<pauses.length;k++){const d=Math.abs(pauses[k].c-ef);if(d<bd&&d<tol){bd=d;best=k}}
+    if(best>=0){pauses[best].used=true;pi=best+1;matched++;bf.push(pauses[best].c)}else bf.push(Math.max(ef,bf[bf.length-1]));bm.push(best>=0)}
+  bf.push(T1);
+  const rows=G.map((g,i)=>{const ga=bf[i],gb=bf[i+1],gs=cum[g.s],gt=cum[g.e+1]-gs||1;
+    const wpos=j=>pos(ga,gb,(cum[j]-gs+sy[j]/2)/gt);
+    const vi=[];for(let k=Math.floor(ga);k<Math.ceil(gb);k++)if(!isNaN(st[k]))vi.push(k);
+    let move='unclear',peakW=-1,delta=null;const gv=vi.map(k=>st[k]),grange=gv.length>=10?pct(gv,.9)-pct(gv,.1):null;
+    if(vi.length>=6){const K=Math.max(6,Math.min(35,Math.round(vi.length*.3))),tail=vi.slice(-K);
+      const mx=tail.reduce((a,k)=>a+k,0)/K,my=tail.reduce((a,k)=>a+st[k],0)/K;let nu=0,de=0;for(const k of tail){nu+=(k-mx)*(st[k]-my);de+=(k-mx)**2}
+      const d=de?nu/de*(tail[K-1]-tail[0]):0;delta=d;move=d>1.5?'rise':d<-1.5?'fall':'level';
+      if(g.tone!=='rise'){const body=vi.slice(0,Math.max(1,vi.length-Math.floor(K/2)));let pk=body[0],pv=-1e9;
+        for(const k of body){let s=0,n=0;for(let q=k-3;q<=k+3;q++)if(!isNaN(st[q])){s+=st[q];n++}if(n&&s/n>pv){pv=s/n;pk=k}}
+        let bd=1e9;for(let j=g.s;j<=g.e;j++){const d2=Math.abs(wpos(j)-pk);if(d2<bd){bd=d2;peakW=j}}}}
+    const endOk=move==='unclear'?null:g.tone==='fall'?move==='fall':g.tone==='rise'?move==='rise':move!=='fall';
+    const focOk=peakW<0?null:Math.abs(peakW-g.f)<=1;
+    return {g,ga,gb,move,peakW,endOk,focOk,wpos,delta,grange,breaks:[],pauseAfter:i<G.length-1?bm[i]:null}});
+  for(const p of pauses){if(p.used)continue;const r=rows.find(r=>p.c>=r.ga&&p.c<=r.gb);if(!r||r.g.e===r.g.s)continue;let bj=r.g.s,bd=1e9;
+    for(let j=r.g.s;j<r.g.e;j++){const d=Math.abs((r.wpos(j)+r.wpos(j+1))/2-p.c);if(d<bd){bd=d;bj=j}}if(!r.breaks.includes(bj))r.breaks.push(bj)}
+  const vAll=[];for(let k=T0;k<T1;k++)if(!isNaN(st[k]))vAll.push(st[k]);
+  const range=vAll.length>10?pct(vAll,.9)-pct(vAll,.1):0;
+  const span=(T1-T0)*A.hop,wpm=u.words.length/(span/60),sps=tot/(speechF*A.hop);
+  const extra=pauses.filter(p=>!p.used).length;
+  return {T0,T1,pauses,rows,range,wpm,sps,matched,expected:G.length-1,extra,
+    ends:rows.filter(r=>r.endOk===true).length,endsN:rows.filter(r=>r.endOk!==null).length}}
+
+const NUM=(()=>{const o={},a='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');a.forEach((w,i)=>o[i]=w);'thirty forty fifty sixty seventy eighty ninety'.split(' ').forEach((w,i)=>o[30+10*i]=w);o[100]='hundred';return o})();
+function align(u,txt){if(txt==null)return null;const nm=x=>NUM[x]||x;
+  const h=txt.toLowerCase().replace(/[’]/g,"'").replace(/[^a-z0-9' ]/g,' ').split(/\s+/).filter(Boolean).map(nm),t=u.words.map(w=>nm(w.c));
+  const n=t.length,m=h.length,M=m+1,D=new Int32Array((n+1)*M);for(let i=0;i<=n;i++)D[i*M]=i;for(let j=0;j<=m;j++)D[j]=j;
+  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)D[i*M+j]=Math.min(D[(i-1)*M+j-1]+(t[i-1]===h[j-1]?0:1),D[(i-1)*M+j]+1,D[i*M+j-1]+1);
+  const al=new Array(n);let i=n,j=m;
+  while(i>0){if(j>0&&D[i*M+j]===D[(i-1)*M+j-1]+(t[i-1]===h[j-1]?0:1)){al[i-1]=t[i-1]===h[j-1]?{st:'ok'}:{st:'sub',h:h[j-1]};i--;j--}
+    else if(D[i*M+j]===D[(i-1)*M+j]+1){al[i-1]={st:'del'};i--}else j--}
+  const ok=al.map(a=>a.st==='ok');return {ok,al,pct:n?Math.round(100*ok.filter(Boolean).length/n):0,heard:txt}}
+
+/* ---------- drawing ---------- */
+let last=null;const cv=$('#cv');
+function draw(){if(!last)return;if(last.kind==='w')return drawWhole();const {u,A,E}=last,dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+  cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const cs=getComputedStyle(document.documentElement),col=n=>cs.getPropertyValue(n).trim();
+  const a=E.T0-8,b=E.T1+8,lim=Math.max(9,Math.min(16,Math.ceil(Math.max(...A.st.filter(v=>!isNaN(v)).map(Math.abs),0)))),top=34,bot=H-34;
+  const X=f=>8+(f-a)/(b-a)*(W-16),Y=s=>top+(lim-Math.max(-lim,Math.min(lim,s)))/(2*lim)*(bot-top);
+  g.fillStyle=col('--ln');for(const p of E.pauses)g.fillRect(X(p.a),top-6,Math.max(2,X(p.b)-X(p.a)),bot-top+12);
+  g.strokeStyle=col('--ln');g.lineWidth=1;g.beginPath();g.moveTo(8,Y(0));g.lineTo(W-8,Y(0));g.stroke();
+  g.fillStyle=col('--mu');g.font='12px Figtree,sans-serif';g.textAlign='left';if(W>520)g.fillText('your usual pitch',10,Y(0)-5);
+  g.setLineDash([6,5]);g.strokeStyle=col('--te');g.lineWidth=2.5;
+  for(const r of E.rows){const fx=r.wpos(r.g.f),pts=r.g.tone==='rise'?[[r.ga,0.5],[fx,-1],[r.gb,4]]:[[r.ga,0.5],[fx,3.5],[r.gb,r.g.tone==='fall'?-4.5:1]];
+    g.beginPath();pts.forEach(([f,s],i)=>i?g.lineTo(X(f),Y(s)):g.moveTo(X(f),Y(s)));g.stroke()}
+  g.setLineDash([]);g.strokeStyle=col('--rd');g.lineWidth=3;g.lineJoin='round';g.beginPath();let pen=false,lk=-9;
+  for(let k=Math.max(0,Math.floor(a));k<Math.min(A.nF,b);k++){const s=A.st[k];if(isNaN(s)){continue}if(pen&&k-lk<=3)g.lineTo(X(k),Y(s));else g.moveTo(X(k),Y(s));pen=true;lk=k}g.stroke();
+  g.textAlign='center';g.font='600 12px Figtree,sans-serif';let lastX=-99;
+  for(const r of E.rows){const w=u.words[r.g.f],x=X(r.wpos(r.g.f));if(x-lastX<60&&W<700)continue;
+    g.fillStyle=col('--rd');g.fillText(w.t.replace(/[^\w'’-]/g,'').toUpperCase().slice(0,14),Math.max(30,Math.min(W-30,x)),18);
+    g.fillStyle=col('--te');g.font='700 15px Figtree,sans-serif';g.fillText(ARROW[r.g.tone],Math.min(W-12,X(r.gb)-6),H-12);g.font='600 12px Figtree,sans-serif';lastX=x}}
+function drawWhole(){const R=last.W,dpr=window.devicePixelRatio||1,Wd=cv.clientWidth,H=cv.clientHeight;
+  cv.width=Wd*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,Wd,H);
+  const cs=getComputedStyle(document.documentElement),col=n=>cs.getPropertyValue(n).trim();
+  const top=26,bot=H-28,mx=Math.max(12,...R.wins.map(w=>w.r||0)),X=f=>12+(f-R.T0)/(R.T1-R.T0||1)*(Wd-24),Y=r=>bot-Math.min(r,mx)/mx*(bot-top);
+  for(const w of R.wins){const x1=X(w.a)+1,x2=Math.max(x1+2,X(w.b)-1);
+    if(w.r==null){g.fillStyle=col('--ln');g.fillRect(x1,bot-3,x2-x1,3);continue}
+    g.fillStyle=w.r<4?col('--rd'):col('--te');g.fillRect(x1,Y(w.r),x2-x1,bot-Y(w.r))}
+  g.setLineDash([5,4]);g.strokeStyle=col('--ink');g.globalAlpha=.55;g.lineWidth=1.5;g.beginPath();g.moveTo(12,Y(4));g.lineTo(Wd-12,Y(4));g.stroke();g.globalAlpha=1;g.setLineDash([]);
+  g.font='12px Figtree,sans-serif';g.fillStyle=col('--mu');g.textAlign='left';g.fillText('pitch range (semitones) · dashed line = 4, flat below it',12,14);
+  const span=R.span,step=span>240?60:span>90?30:10;g.textAlign='center';
+  for(let t=0;t<=span+0.01;t+=step){const x=X(R.T0+t/R.hop);g.fillStyle=col('--mu');g.fillText(mmss(R.T0*R.hop+t),Math.max(16,Math.min(Wd-16,x)),H-8)}}
+cv.addEventListener('click',e=>{if(!last||last.kind!=='w')return;const R=last.W,r=cv.getBoundingClientRect(),f=R.T0+(e.clientX-r.left-12)/(r.width-24)*(R.T1-R.T0);
+  const a=$('#aud');a.currentTime=Math.max(0,f*R.hop-1);a.play().catch(()=>{})});
+const ro=new ResizeObserver(draw);ro.observe($('#fig'));
+
+/* ---------- feedback ---------- */
+function clearResult(){last=null;$('#prog').hidden=true;$('#emp').hidden=false;const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);$('#fb').innerHTML='';$('#aud').hidden=true;$('#cmpRow').hidden=true;setStatus('');$('#tm').textContent=''}
+async function handle(blob,txt,src){
+  const u=unit();let A;
+  try{setStatus('Reading the audio…');const d=await decode(blob);setStatus('Analysing your pitch…');A=await runTrack(d.x,d.sr)}catch(e){$('#prog').hidden=true;setStatus('Could not read this audio file. Try MP3, WAV, M4A or WebM.');return}
+  if(u.mode==='w'){const W=evalWhole(u,A);if(!W){setStatus('No speech was detected. Speak a little louder or closer to the microphone.');return}
+    W.hop=A.hop;const aud=$('#aud');aud.src=URL.createObjectURL(blob);aud.hidden=false;$('#cmpRow').hidden=true;setDl(blob,u);
+    last={kind:'w',u,A,W};$('#emp').hidden=true;draw();const I=align(u,txt);const sc=scoreWhole(W,I),P=record(u.key,sc.s,1);
+    const h=S.hist[u.key]=S.hist[u.key]||[];h.push({s:sc.s,d:W.span,w:W.wpm,r:W.typ,f:W.runs.length,p:`${W.np}/${W.expected}`,i:I?I.pct+'%':'–'});
+    setStatus('Done. Tap a bar or a Listen button to hear that part of your speech.');renderWhole(u,W,I,h,sc,P);renderMap();
+    sendAttempt(u,sc,P,src,W.span,{range:W.typ,wpm:W.wpm,boundaries:`${W.np}/${W.expected}`,extra:'',endings:'',wordsPct:I?I.pct:'',
+      issues:[W.runs.length?'flat stretch':'',W.longP.length?'long pause':'',W.expected&&W.np/W.expected<0.7?'too few pauses':'',W.expected&&W.np/W.expected>1.3?'too many pauses':'',W.wpm<95||W.wpm>175?'pace':''].filter(Boolean).join(', '),missed:missedList(u,I)});return}
+  const E=evaluate(u,A);if(!E){setStatus('No speech was detected. Speak a little louder or closer to the microphone.');return}
+  const aud=$('#aud');aud.src=URL.createObjectURL(blob);aud.hidden=false;$('#cmpRow').hidden=!synth;setDl(blob,u);
+  last={kind:'d',u,A,E};$('#emp').hidden=true;draw();const I=align(u,txt);
+  const sp=(E.T1-E.T0)*A.hop,ex=u.words.length/130*60,mis=sp>2.5*ex+8||sp<0.35*ex;
+  let sc=null,P=null;if(!mis){sc=scoreDetail(E,I);P=record(u.key,sc.s,CFG.streak)}
+  const h=S.hist[u.key]=S.hist[u.key]||[];h.push({s:sc?sc.s:null,r:E.range,w:E.wpm,p:`${E.matched}/${E.expected}`,e:`${E.ends}/${E.endsN}`,i:I?I.pct+'%':'–'});
+  setStatus('Done. Start with your practice plan below, then record again.');
+  renderDetail(u,E,A,I,sc,P,h);renderMap();
+  if(sc)sendAttempt(u,sc,P,src,sp,{range:E.range,wpm:E.wpm,boundaries:`${E.matched}/${E.expected}`,extra:E.extra,endings:`${E.ends}/${E.endsN}`,wordsPct:I?I.pct:'',
+    issues:[...new Set(issuesOf(u,E,I).map(x=>ISSUE[x.type]).filter(Boolean))].join(', '),missed:missedList(u,I)});
+  if(mis)$('#fb').insertAdjacentHTML('afterbegin',`<p class="no" style="margin:12px 0 0">This recording (${mmss(sp)}) does not match the length of the selected text (about ${mmss(ex)}). Check that you chose the right practice unit: Sentence, Paragraph or Whole speech. This attempt is not scored and the feedback below is unreliable.</p>`)}
+function evalWhole(u,A){const {segs,st,hop}=A;if(!segs.length)return null;
+  const T0=segs[0].a,T1=segs[segs.length-1].b,span=(T1-T0)*hop,WF=Math.round(20/hop),wins=[];
+  for(let a=T0;a<T1;a+=WF){const b=Math.min(T1,a+WF),v=[];for(let k=a;k<b;k++)if(!isNaN(st[k]))v.push(st[k]);wins.push({a,b,r:v.length>=40?pct(v,.9)-pct(v,.1):null})}
+  const rs=wins.map(w=>w.r).filter(r=>r!=null),typ=rs.length?med(rs):0,speechF=segs.reduce((a,s)=>a+s.b-s.a,0);
+  const before=f=>{let n=0;for(const s of segs){if(s.a>=f)break;n+=Math.min(s.b,f)-s.a}return n};
+  const cum=[0];u.words.forEach(w=>cum.push(cum[cum.length-1]+w.s));const tot=cum[cum.length-1];
+  const wordAt=f=>{const t=before(f)/speechF*tot;let j=0;while(j<u.words.length-1&&cum[j+1]<=t)j++;return j};
+  const runs=[];wins.forEach(w=>{if(w.r!=null&&w.r<4){const l=runs[runs.length-1];if(l&&l.b===w.a)l.b=w.b;else runs.push({a:w.a,b:w.b})}});
+  runs.forEach(r=>{r.s1=u.si[wordAt(r.a)];r.s2=u.si[wordAt(r.b-1)]});
+  const pz=[],longP=[];for(let i=0;i<segs.length-1;i++){const d=(segs[i+1].a-segs[i].b)*hop;pz.push(d);if(d>=2)longP.push({f:segs[i].b,d,s:u.si[wordAt(segs[i].b)]})}
+  return {T0,T1,span,wins,typ,runs,longP,wpm:u.words.length/(span/60),np:pz.length,mp:pz.length?pz.reduce((a,b)=>a+b,0)/pz.length:0,expected:u.groups.length-1}}
+function renderWhole(u,W,I,h,sc,P){const tips=[],R=W.typ.toFixed(1),hop=W.hop,parts=new Set();
+  const where=(s1,s2)=>`sentence${s1===s2?' '+(s1+1):'s '+(s1+1)+'–'+(s2+1)}, paragraph ${S.sents[s1].p+1}`;
+  const lis=f=>`<button class="seek" data-seek="${Math.max(0,f*hop-1).toFixed(1)}">▶ Listen</button>`;
+  if(W.typ<4)tips.push(`<b>Your pitch is mostly flat</b> (typical range ${R} semitones per 20 seconds). Over a whole speech this sounds monotonous. Go back to Paragraph mode and exaggerate the focus words.`);
+  else if(W.typ<7)tips.push(`<b>Good overall pitch movement</b> (typical range ${R} semitones per 20 seconds).`);
+  else tips.push(`<b>Lively pitch across the speech</b> (typical range ${R} semitones per 20 seconds).`);
+  if(W.runs.length){W.runs.forEach(r=>parts.add(S.sents[r.s1].p));
+    tips.push(`<b>Your voice goes flat in ${W.runs.length} stretch${W.runs.length>1?'es':''}</b> (approximate place in the text):<ul>`+W.runs.map(r=>`<li>${mmss(r.a*hop)}–${mmss(r.b*hop)} · around ${where(r.s1,r.s2)} ${lis(r.a)}</li>`).join('')+'</ul>')}
+  else if(W.wins.some(w=>w.r!=null))tips.push('<b>No flat stretches.</b> You keep your pitch moving from start to finish.');
+  if(W.expected>0){const q=W.np/W.expected;
+    if(q<0.6)tips.push(`<b>You pause much less often than the thought groups need</b> (${W.np} pauses for about ${W.expected} group boundaries). Give listeners a short break at each /.`);
+    else if(q>1.5)tips.push(`<b>You pause more often than the thought groups need</b> (${W.np} pauses for about ${W.expected} boundaries). The speech may sound chopped; link the words inside each group.`);
+    else tips.push(`<b>Your number of pauses fits the thought groups</b> (${W.np} pauses for about ${W.expected} boundaries, average ${W.mp.toFixed(1)} s).`)}
+  if(W.longP.length){W.longP.forEach(l=>parts.add(S.sents[l.s].p));
+    tips.push(`<b>${W.longP.length} long pause${W.longP.length>1?'s':''} (2 seconds or more)</b>, which can sound like hesitation:<ul>`+W.longP.slice(0,8).map(l=>`<li>${mmss(l.f*hop)} · ${l.d.toFixed(1)} s · around ${where(l.s,l.s)} ${lis(l.f)}</li>`).join('')+'</ul>')}
+  if(W.wpm<95)tips.push(`<b>Pace is slow</b> (${Math.round(W.wpm)} words/min, including pauses).`);
+  else if(W.wpm>175)tips.push(`<b>Pace is fast</b> (${Math.round(W.wpm)} words/min). Slow down at paragraph breaks.`);
+  if(I){const miss=[];u.words.forEach((w,i)=>{const e=ending(w.c);if(!I.ok[i]&&e)miss.push(clean(w.t))});
+    tips.push(`<b>The machine listener caught ${I.pct}% of your words.</b>`+(miss.length?` Missed words with a marked ending include: ${[...new Set(miss)].slice(0,12).map(esc).join(', ')}.`:''))}
+  const tile=(v,l)=>`<div class="tile"><b>${v}</b><span>${l}</span></div>`;
+  let html=scoreCard(sc,P,1,'Whole speech')+`<div class="tiles">${tile(mmss(W.span),'speaking time')}${tile(Math.round(W.wpm),'words per minute')}${tile(R+' st','typical pitch range')}${tile(W.np+'/'+W.expected,'pauses / boundaries')}</div>`;
+  html+=`<h3>Whole-speech overview</h3><ul class="tips">${tips.map(t=>'<li>'+t+'</li>').join('')}</ul>`;
+  const pl=[...parts].sort((a,b)=>a-b);
+  html+=`<h3>Practise next</h3><p class="sm" style="margin:4px 0">`+(pl.length?'Work on these paragraphs one at a time for detailed feedback on focus words, endings and links: '+pl.map(k=>`<button class="seek" style="border-color:var(--te);color:var(--te)" data-gop="${k}">Paragraph ${k+1}</button>`).join(' '):'Use Paragraph mode for detailed feedback on focus words, endings and links.')+'</p>';
+  html+=`<h3>Your whole-speech attempts</h3><table><thead><tr><th>#</th><th class="r">Score</th><th class="r">Time</th><th class="r">WPM</th><th class="r">Range</th><th class="r">Flat stretches</th><th class="r">Pauses</th><th class="r">Words heard</th></tr></thead><tbody>`+
+    h.map((x,i)=>`<tr><td>${i+1}</td><td class="r"><b>${x.s.toFixed(1)}</b></td><td class="r">${mmss(x.d)}</td><td class="r">${Math.round(x.w)}</td><td class="r">${x.r.toFixed(1)} st</td><td class="r">${x.f}</td><td class="r">${x.p}</td><td class="r">${x.i}</td></tr>`).join('')+'</tbody></table>';
+  $('#fb').innerHTML=html}
+/* ---------- sending results to the teacher ---------- */
+const ISSUE={flat:'flat pitch',gflat:'flat group',end:'wrong ending tone',focus:'focus misplaced',break:'extra pause or broken link',nopause:'missing pause',pace:'pace',word:'word pronunciation'};
+const SUBK={'Pitch movement':'pitch','Rise / fall endings':'endings','Focus-word stress':'focus','Thought groups and pauses':'pauses','Pausing':'pauses','Pace':'pace','Word clarity':'clarity','No flat stretches':'flat','Fluency (no long pauses)':'fluency'};
+function missedList(u,I){if(!I)return '';const o=[];u.words.forEach((w,i)=>{const a=I.al[i];if(a&&a.st!=='ok'&&(a.st==='sub'||w.k))o.push(clean(w.t)+'→'+(a.h||'(not heard)'))});return o.slice(0,15).join('; ')}
+function hashText(t){let h=5381;t=t.toLowerCase().replace(/\s+/g,' ').trim();for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return (h>>>0).toString(36)}
+const stamp=(sep)=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}${sep}${z(d.getHours())}${sep==='_'?'':':'}${z(d.getMinutes())}`};
+function setDl(blob,u){const a=$('#dl'),t=(blob.type||'').toLowerCase(),ext=/mp4|aac|m4a/.test(t)?'m4a':/ogg/.test(t)?'ogg':/wav/.test(t)?'wav':/mpeg|mp3/.test(t)?'mp3':'webm';
+  try{if(a.href)URL.revokeObjectURL(a.href)}catch(e){}a.href=URL.createObjectURL(blob);a.download=`${SID||'recording'}_${u.label.replace(/\s+/g,'')}_${stamp('_')}.${ext}`;a.hidden=false}
+const Q={get(){try{return JSON.parse(localStorage.getItem('ic-queue')||'[]')||[]}catch(e){return []}},set(a){try{localStorage.setItem('ic-queue',JSON.stringify(a.slice(-300)))}catch(e){}}};
+let sending=false,refusedN=0;
+function sendAttempt(u,sc,P,src,dur,x){if(!CF.api||!SID||!CF.cls)return;const sub={};sc.c.forEach(c=>{const k=SUBK[c.k];if(k)sub[k]=Math.round(c.v*10)/10});
+  const q=Q.get();q.push(Object.assign({attemptId:Date.now().toString(36)+Math.random().toString(36).slice(2,8),studentId:SID,classCode:CF.cls,
+    speech:S.text.split(/\s+/).slice(0,8).join(' '),speechId:hashText(S.text),unitType:{s:'sentence',p:'paragraph',w:'whole'}[u.mode],unit:u.label,
+    score:sc.s,level:band(sc.s)[0],completed:!!P.done,sub,duration:Math.round(dur),source:src||'',clientTime:stamp(' ')},x,
+    {range:Math.round(x.range*10)/10,wpm:Math.round(x.wpm)}));Q.set(q);flush()}
+async function flush(){if(!CF.api||sending)return;const q=Q.get();if(!q.length){syncMsg();return}sending=true;syncMsg();
+  try{const r=await fetch(CF.api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({attempts:q.slice(0,50)})});
+    const j=await r.json();if(j&&j.ok){const done=new Set([...(j.saved||[]),...(j.refused||[])]);refusedN+=(j.refused||[]).length;Q.set(Q.get().filter(a=>!done.has(a.attemptId)));
+      sending=false;if(Q.get().length&&done.size){flush();return}}}catch(e){}
+  sending=false;syncMsg()}
+function syncMsg(){const el=$('#sync');if(!el)return;const n=Q.get().length;
+  el.innerHTML=sending?'Sending results…':n?`<span class="err">${n} result${n>1?'s':''} not sent yet</span> <button class="btn sm" id="retry" style="min-height:36px">Send now</button>`:'✓ All results sent to your teacher';
+  if(refusedN)el.insertAdjacentHTML('beforeend',` <span class="err">· ${refusedN} result${refusedN>1?'s were':' was'} refused: check your student ID and class link with your teacher.</span>`)}
+function renderWho(){const w=$('#who');if(!CF.api||!CF.cls){w.hidden=true;return}w.hidden=false;
+  if(!SID){w.innerHTML=`<b>Class ${esc(CF.cls)}</b><label for="sid">Student ID</label><input id="sid" autocomplete="off" inputmode="text" maxlength="20" placeholder="e.g. 22F7510123"><button class="btn pr" id="sidgo">Start</button><span class="sm" id="whomsg">Your scores (not your recordings) are sent to your teacher.</span>`;
+    const go=async()=>{const v=$('#sid').value.trim();if(!/^[A-Za-z0-9._-]{2,20}$/.test(v)){$('#whomsg').innerHTML='<span class="err">Use your student ID: 2–20 letters or digits, no spaces.</span>';return}
+      $('#whomsg').textContent='Checking your class…';
+      try{const r=await fetch(CF.api+'?action=check&class='+encodeURIComponent(CF.cls));const j=await r.json();if(j&&j.classOk===false){$('#whomsg').innerHTML='<span class="err">This class code is not open. Ask your teacher for the correct link.</span>';return}}catch(e){}
+      SID=v;try{localStorage.setItem('ic-sid',SID)}catch(e){}loadProg();renderWho();if(S.sents.length)renderMap();flush()};
+    $('#sidgo').onclick=go;$('#sid').onkeydown=e=>{if(e.key==='Enter')go()}}
+  else{w.innerHTML=`<span>Student <b>${esc(SID)}</b> · class ${esc(CF.cls)}</span><span class="sm" id="sync"></span><button class="btn sm" id="sidout" style="min-height:36px">Not you? Change</button>`;
+    $('#sidout').onclick=()=>{SID='';try{localStorage.removeItem('ic-sid')}catch(e){}loadProg();clearResult();renderWho();if(S.sents.length)renderMap()};syncMsg()}}
+document.addEventListener('click',e=>{if(e.target.id==='retry')flush()});
+window.addEventListener('online',flush);
+
+/* ---------- scoring ---------- */
+/* TEACHER SETTINGS: score levels, and how many Achieved attempts in a row complete a sentence or paragraph */
+const CFG={stable:6,achieved:8,streak:2};
+const lin=(v,a,b)=>Math.max(0,Math.min(10,(v-a)/(b-a)*10));
+const paceV=w=>w<110?lin(w,60,110):w>170?10-lin(w,170,230):10;
+function total(c){const W=c.reduce((a,x)=>a+x.w,0);return Math.round((1+0.9*c.reduce((a,x)=>a+x.w*x.v,0)/W)*10)/10}
+function band(s){return s>=CFG.achieved?['Achieved','ok']:s>=CFG.stable?['Stable','st']:s>=4?['Developing','dv']:['Needs work','nw']}
+function scoreDetail(E,I){const c=[{k:'Pitch movement',w:.2,v:lin(E.range,2,7),h:`range ${E.range.toFixed(1)} semitones · aim for 5 or more`}];
+  if(E.endsN)c.push({k:'Rise / fall endings',w:.2,v:10*E.ends/E.endsN,h:`${E.ends} of ${E.endsN} group endings go the right way`});
+  const fc=E.rows.filter(r=>r.focOk!==null),fo=fc.filter(r=>r.focOk).length;if(fc.length)c.push({k:'Focus-word stress',w:.15,v:10*fo/fc.length,h:`${fo} of ${fc.length} pitch peaks on the focus word`});
+  c.push({k:'Thought groups and pauses',w:.15,v:Math.max(0,(E.expected?10*E.matched/E.expected:10)-2.5*E.extra),h:`${E.matched} of ${E.expected} boundaries paused · ${E.extra} extra pause${E.extra===1?'':'s'}`});
+  c.push({k:'Pace',w:.1,v:paceV(E.wpm),h:`${Math.round(E.wpm)} words per minute · aim for 110–170`});
+  if(I)c.push({k:'Word clarity',w:.2,v:lin(I.pct,60,100),h:`${I.pct}% of words recognised by the machine listener`});
+  return {c,s:total(c)}}
+function scoreWhole(W,I){const fl=W.wins.filter(w=>w.r!=null),share=fl.length?fl.filter(w=>w.r<4).length/fl.length:0,q=W.expected?W.np/W.expected:1,mins=Math.max(W.span/60,0.1);
+  const c=[{k:'Pitch movement',w:.3,v:lin(W.typ,2,7),h:`typical range ${W.typ.toFixed(1)} semitones · aim for 5 or more`},
+    {k:'No flat stretches',w:.15,v:Math.max(0,10-20*share),h:`${Math.round(share*100)}% of the speech is flat`},
+    {k:'Pausing',w:.15,v:q<0.7?lin(q,0.2,0.7):q>1.3?10-lin(q,1.3,2):10,h:`${W.np} pauses for about ${W.expected} group boundaries`},
+    {k:'Fluency (no long pauses)',w:.1,v:Math.max(0,10-4*W.longP.length/mins),h:`${W.longP.length} pause${W.longP.length===1?'':'s'} of 2 seconds or more`},
+    {k:'Pace',w:.1,v:paceV(W.wpm),h:`${Math.round(W.wpm)} words per minute · aim for 110–170`}];
+  if(I)c.push({k:'Word clarity',w:.2,v:lin(I.pct,60,100),h:`${I.pct}% of words recognised`});
+  return {c,s:total(c)}}
+function record(key,v,need){const P=S.prog[key]=S.prog[key]||{best:0,last:[],done:false};P.best=Math.max(P.best,v);P.last=[...P.last,v].slice(-5);
+  if(P.last.length>=need&&P.last.slice(-need).every(x=>x>=CFG.achieved))P.done=true;save();return P}
+function gainTip(sc){const w=[...sc.c].sort((a,b)=>(10-b.v)*b.w-(10-a.v)*a.w)[0];return w&&w.v<9.5?`Biggest gain: <b>${w.k.toLowerCase()}</b> (${w.v.toFixed(1)}/10).`:''}
+function scoreCard(sc,P,need,name){if(!sc)return '';const [b,cl]=band(sc.s),pos=v=>((v-1)/9*100).toFixed(1)+'%',ps=pos(CFG.stable),pa=pos(CFG.achieved);
+  let goal;
+  if(P.done)goal=`<b class="ok">✓ ${name} complete.</b> ${need>1?`You scored ${CFG.achieved} or more ${need} times in a row.`:`You scored ${CFG.achieved} or more.`} Move on to the next one.`;
+  else if(sc.s>=CFG.achieved)goal=`<b>Achieved!</b> Score ${CFG.achieved} or more ${need-1} more time${need>2?'s':''} in a row to complete this ${name.toLowerCase()}.`;
+  else if(sc.s>=CFG.stable)goal=`<b>Stable.</b> Next goal: ${CFG.achieved}.0 (Achieved). ${gainTip(sc)}`;
+  else goal=`Next goal: ${CFG.stable}.0 (Stable). ${gainTip(sc)}`;
+  return `<div class="sc"><div class="scn"><b>${sc.s.toFixed(1)}</b><span>/10</span></div><div class="scm"><span class="bd ${cl}">${b}</span> <span class="mu sm">best ${P.best.toFixed(1)}</span>
+    <div class="scale" style="background:linear-gradient(90deg,var(--rds) 0 ${ps},var(--tes) ${ps} ${pa},var(--te) ${pa})"><span class="mk" style="left:${ps}">Stable ${CFG.stable}</span><span class="mk" style="left:${pa}">Achieved ${CFG.achieved}</span><i style="left:${pos(sc.s)}"></i></div>
+    <p class="sm" style="margin:8px 0 0">${goal}</p></div></div>
+  <div class="sub">${sc.c.map(x=>`<div class="sr"><span>${x.k}</span><span class="bar"><i style="width:${x.v*10}%;background:${x.v>=8?'var(--te)':x.v>=5?'var(--mu)':'var(--rd)'}"></i></span><b>${x.v.toFixed(1)}</b><small>${esc(x.h)}</small></div>`).join('')}</div>`}
+
+/* ---------- melody (hummed target intonation) ---------- */
+function melody(u,g,base,t0){const c=ctx();try{c.resume()}catch(e){}
+  const ws=u.words.slice(g.s,g.e+1),fi=g.f-g.s,tn=g.tone,end=tn==='fall'?-5:tn==='rise'?5:1.5,fp=tn==='rise'?-1:4,sy=[];
+  ws.forEach((w,i)=>{for(let k=0;k<Math.min(w.s,4);k++){const F=i===fi&&k===0,St=w.k&&k===0;sy.push({d:F?0.42:St?0.25:0.15,a:F?0.17:St?0.12:0.07,F,St})}});
+  const fx=Math.max(0,sy.findIndex(x=>x.F));
+  sy.forEach((x,j)=>{x.p=j<fx?(x.St?1:0):j===fx?fp:fp+(end-fp)*(j-fx)/Math.max(1,sy.length-1-fx)});
+  if(fx===sy.length-1){sy[fx].gl=end;sy[fx].d+=0.2}
+  const o=c.createOscillator(),lp=c.createBiquadFilter(),gn=c.createGain();o.type='sawtooth';lp.type='lowpass';lp.frequency.value=650;o.connect(lp);lp.connect(gn);gn.connect(c.destination);
+  const Fq=v=>base*Math.pow(2,v/12);let t=t0||c.currentTime+0.08;const st=t;gn.gain.setValueAtTime(0,t);o.frequency.setValueAtTime(Fq(sy[0].p),t);
+  for(const x of sy){gn.gain.linearRampToValueAtTime(x.a,t+0.03);o.frequency.linearRampToValueAtTime(Fq(x.p),t+0.05);
+    if(x.gl!=null)o.frequency.linearRampToValueAtTime(Fq(x.gl),t+x.d-0.02);gn.gain.setValueAtTime(x.a,t+x.d-0.04);gn.gain.linearRampToValueAtTime(0.015,t+x.d);t+=x.d}
+  gn.gain.linearRampToValueAtTime(0,t+0.05);o.start(st);o.stop(t+0.1);return t}
+const humBase=()=>last&&last.A&&last.A.md?Math.min(260,Math.max(90,last.A.md)):150;
+$('#mel').onclick=()=>{if(synth)synth.cancel();const u=unit(),c=ctx();let t=c.currentTime+0.1;for(const g of u.groups)t=melody(u,g,humBase(),t)+0.35};
+function drill(b){const k=b.dataset.dr;if(k==='w'){speak([b.dataset.t],null,0.75);return}
+  if(!last||last.kind!=='d')return;const {u,E,A}=last,r=E.rows[+b.dataset.g];if(!r)return;
+  if(k==='m')speak([u.words.slice(r.g.s,r.g.e+1).map(w=>w.t).join(' ')]);
+  else if(k==='h'){if(synth)synth.cancel();melody(u,r.g,humBase())}
+  else if(k==='y'){const a=$('#aud');a.currentTime=Math.max(0,r.ga*A.hop-0.15);a.play().catch(()=>{});clearTimeout(drill.t);drill.t=setTimeout(()=>a.pause(),((r.gb-r.ga)*A.hop+0.45)*1000)}}
+
+/* ---------- diagnosis ---------- */
+function diagnose(t,h){const w=`“${t}”`;
+  if(!h)return {why:`The machine listener did not catch ${w} at all. It may have been too quiet, too fast, or swallowed into the next word.`,how:['Press ▶ to hear the word.','Say it slowly three times, giving the stressed syllable its full length.','Say it again inside its thought group at normal speed.']};
+  const hw=`“${h}”`;let p=0;while(p<t.length&&p<h.length&&t[p]===h[p])p++;let q=0;while(q<t.length&&q<h.length&&t[t.length-1-q]===h[h.length-1-q])q++;
+  if(h.length<t.length&&t.startsWith(h))return {why:`Heard as ${hw}: the ending “${t.slice(h.length)}” was lost. Vietnamese syllables close without releasing the final sound, so English endings easily disappear.`,how:[`Say “${h}”, then add the ending slowly: ${h}… ${t}.`,'Release the final sound: you should feel a little puff of air on your hand.','If the next word starts with a vowel, carry the ending onto it.']};
+  if(p>=2&&p>=Math.min(t.length,h.length)-2)return {why:`Heard as ${hw}: the final sound of ${w} was unclear or changed.`,how:[`Hold the last sound of ${w} a moment longer and release it.`,`Contrast the pair: ${t} / ${h} / ${t}.`,'Then say the word inside its group.']};
+  if(p===0&&q>=Math.max(2,t.length-2))return {why:`Heard as ${hw}: the first sound of ${w} was unclear.`,how:[`Start ${w} with a strong, clear first consonant.`,`Contrast the pair: ${t} / ${h} / ${t}.`]};
+  if(p>0&&q===0&&Math.abs(t.length-h.length)<=1)return {why:`Heard as ${hw}: the vowel and/or the final sound of ${w} was unclear.`,how:['Press ▶ to hear the word; notice the vowel length and the last sound.',`Contrast the pair slowly: ${t} / ${h} / ${t}.`,'Hold the final consonant and release it, then say the word in its group.']};
+  if(p>0&&q>0)return {why:`Heard as ${hw}: the vowel or the middle of ${w} was unclear.`,how:['Listen to the model and copy the stressed vowel; make it longer.',`Contrast the pair: ${t} / ${h} / ${t}.`]};
+  return {why:`Heard as ${hw}, so the word was not understood.`,how:['Press ▶ to hear the word and repeat it three times slowly.','Check the stressed syllable and the final sound.','Say it inside its group at normal speed.']}}
+const ST={
+  flat:f=>[`Press <b>♪ Melody</b> and listen to the tune: small words low and short, “${f}” high and long.`,'Hum the tune with your mouth closed (mm-mm-MMM-mm) two or three times.',`Say the words on the same tune. Exaggerate: make “${f}” much higher than feels natural.`,'Record again. Aim for a pitch range of 5 semitones or more.'],
+  fall:(f,l)=>['Press <b>▶ Model</b> and listen only to the end of the group.',`Say “${f.toUpperCase()}” alone with a big fall, starting high and finishing low, three times.`,`Build the group backwards: “${l}” → the last few words → the whole group, keeping the same fall.`,'At the full stop, let your voice drop to the bottom of your range and stop there. Do not lift it again on the last syllable.'],
+  rise:(f,l)=>['Press <b>♪ Melody</b> to hear the rise.',`Start “${f}” low, then slide your voice up to the end, as in “Really?”`,`Build the question backwards from “${l}”, keeping the rise.`],
+  cont:(f,l)=>[`Keep your voice level or slightly up on “${l}”: you have not finished yet.`,'Think “there is more coming” as you reach the comma.','Save the full fall for the full stop.'],
+  focus:(f,p)=>[`Say the group whispering every word except “${f}”, which you say aloud.`,`Now say all the words, but make “${f}” longer, louder and higher. Keep “${p}” and the small words shorter and lower.`,'Press <b>♪ Melody</b> to hear where the high point goes.',`Record again: the highest point of your red line should sit on “${f}”.`],
+  link:(a,b)=>[`Say the two words as one: move the last sound of “${a}” onto “${b}”.`,'Read the whole group on one breath; breathe only at the / before it.','Press <b>▶ Model</b> and copy the group without stopping.'],
+  brk:()=>['Read the whole group on one breath; breathe only at the / marks.','Read the group three times before recording, so you do not stop to remember words.'],
+  nop:l=>[`Stop for about half a second after “${l}”.`,'Finish the tone (→ or ↘) before the pause, then start the next group with fresh energy.'],
+  slow:()=>['Link the words inside each group (follow the link marks).','Keep small words (to, a, of, the, and) short and weak.','Pause only at the / marks.'],
+  fast:()=>['Pause at every / mark.','Make each focus word longer.','Play <b>Model in chunks</b> at a slower speed and copy it.']};
+function issuesOf(u,E,I){const L=[],cw=t=>esc(clean(t)),fw=r=>cw(u.words[r.g.f].t),lw=r=>cw(u.words[r.g.e].t);
+  if(E.range<4)L.push({sev:3.2,type:'flat',g:E.rows.length?0:null,title:`Your voice is too flat (pitch range ${E.range.toFixed(1)} semitones)`,
+    why:'English carries meaning with one big pitch movement in each thought group, centred on the focus word. A flat line sounds bored or unsure, and listeners cannot tell which word matters.',steps:ST.flat(E.rows.length?fw(E.rows[0]):'the focus word')});
+  E.rows.forEach((r,i)=>{
+    if(r.endOk===false){const t=r.g.tone,d=r.delta||0;
+      L.push({sev:i===E.rows.length-1?3:2.2,type:'end',g:i,title:`The ending should ${t==='fall'?'fall ↘':t==='rise'?'rise ↗':'stay level or rise slightly →'}`,
+        why:`At the end of this group your pitch ${r.move==='rise'?'went up':r.move==='fall'?'went down':'stayed level'} (${d>0?'+':''}${d.toFixed(1)} semitones). ${t==='fall'?'A rising or level ending on a statement sounds unfinished or unsure.':t==='rise'?'A yes/no question needs a clear rise at the end.':'A full fall here sounds as if the sentence has already finished.'}`,
+        steps:ST[t](fw(r),lw(r))})}
+    if(r.focOk===false){const pk=cw(u.words[r.peakW].t);L.push({sev:2,type:'focus',g:i,title:`Stress “${fw(r).toUpperCase()}”, not “${pk}”`,
+      why:`Your highest pitch was on “${pk}”. The focus word carries the new or most important information, so it needs the biggest pitch jump.`,steps:ST.focus(fw(r),pk)})}
+    if(r.grange!=null&&r.grange<2.5&&E.range>=4)L.push({sev:1.6,type:'gflat',g:i,title:`This group is flat (${r.grange.toFixed(1)} semitones)`,why:'Your voice hardly moves here, so the focus word does not stand out.',steps:ST.flat(fw(r))});
+    r.breaks.forEach(j=>{const a=cw(u.words[j].t),b=cw(u.words[j+1].t),lk=links(u.words[j],u.words[j+1]);
+      L.push({sev:lk?2:1.7,type:'break',g:i,title:lk?`Link “${a}<span class="lk"></span>${b}”: don't stop between them`:`Extra pause between “${a}” and “${b}”`,
+        why:lk?'You paused where these words should run together. Stopping between words makes speech sound word-by-word, a common habit when each syllable is said separately, as in Vietnamese.':'A pause inside a thought group breaks the idea into pieces.',steps:lk?ST.link(a,b):ST.brk()})});
+    if(r.pauseAfter===false)L.push({sev:1.3,type:'nopause',g:i,title:`Pause after “${lw(r)}”`,why:'You ran into the next thought group without a break. Short pauses give listeners time to take in each idea.',steps:ST.nop(lw(r))})});
+  if(E.wpm<95)L.push({sev:1.2,type:'pace',g:null,title:`Speed up a little (${Math.round(E.wpm)} words per minute)`,why:'Very slow speech with even syllables hides the rhythm of English.',steps:ST.slow()});
+  else if(E.wpm>175)L.push({sev:1.2,type:'pace',g:null,title:`Slow down (${Math.round(E.wpm)} words per minute)`,why:'Listeners need time to follow each idea.',steps:ST.fast()});
+  const rowOf=i=>E.rows.findIndex(r=>i>=r.g.s&&i<=r.g.e);
+  if(I)u.words.forEach((w,i)=>{const a=I.al[i];if(!a||a.st==='ok'||(a.st==='del'&&!w.k))return;const d=diagnose(w.c,a.h),en=ending(w.c);
+    L.push({sev:a.st==='sub'?2.4:1.8,type:'word',g:rowOf(i),word:clean(w.t),title:`Pronounce “${cw(w.t)}” clearly${en?` <span class="mu">(${esc(en.lab)})</span>`:''}`,why:d.why,steps:d.how})});
+  else{const ew=[...new Set(u.words.filter(w=>ending(w.c)).map(w=>clean(w.t)))];if(ew.length)L.push({sev:0.8,type:'self',g:null,title:'Check your word endings yourself',
+    why:'Word-by-word pronunciation is checked only with live recording in Chrome or Edge. For this recording, listen for yourself.',steps:[`Press ▶ You (or play your recording) and listen for the final sounds of: ${ew.slice(0,8).map(esc).join(', ')}.`,'If an ending is missing, say the word slowly with its ending three times, then record again.']})}
+  return L.sort((a,b)=>b.sev-a.sev)}
+function gHTML(u,r,I){return u.words.slice(r.g.s,r.g.e+1).map((w,k)=>{const i=r.g.s+k,t=esc(w.t),bad=I&&I.al[i]&&I.al[i].st!=='ok'&&(I.al[i].st==='sub'||w.k);return i===r.g.f?`<b>${t}</b>`:bad?`<span class="miss">${t}</span>`:t}).join(' ')+' '+ARROW[r.g.tone]}
+const drills=(g,word)=>(g!=null&&g>=0?`<button class="dr" data-dr="m" data-g="${g}">▶ Model</button><button class="dr" data-dr="h" data-g="${g}">♪ Melody</button><button class="dr" data-dr="y" data-g="${g}">▶ You</button>`:'')+(word?`<button class="dr" data-dr="w" data-t="${esc(word)}">▶ “${esc(word)}”</button>`:'');
+function renderDetail(u,E,A,I,sc,P,h){const L=issuesOf(u,E,I),plan=[],used=new Set();
+  for(const x of L){if(plan.length<3&&!used.has(x.type)){plan.push(x);used.add(x.type)}}for(const x of L){if(plan.length<3&&!plan.includes(x))plan.push(x)}
+  const rest=L.filter(x=>!plan.includes(x)),need=CFG.streak,name=u.mode==='p'?'Paragraph':'Sentence';
+  let html=scoreCard(sc,P,need,name);
+  html+=`<h3>Your practice plan</h3>`;
+  if(!plan.length)html+='<p>No problems found in this attempt. Record again to confirm it, then move on.</p>';
+  html+=plan.map((x,n)=>`<div class="pi"><h4>${n+1}. ${x.title}</h4>${x.g!=null&&x.g>=0?`<q>${gHTML(u,E.rows[x.g],I)}</q>`:''}<p class="why">${x.why}</p><ol>${x.steps.map(s=>'<li>'+s+'</li>').join('')}</ol>${drills(x.g,x.word)}</div>`).join('');
+  if(rest.length)html+=`<details style="margin:10px 0"><summary>${rest.length} more point${rest.length>1?'s':''} to work on</summary><ul class="tips">${rest.map(x=>`<li><b>${x.title}</b>${x.g!=null&&x.g>=0?` <span class="mu">in “${esc(u.words.slice(E.rows[x.g].g.s,E.rows[x.g].g.e+1).map(w=>w.t).join(' '))}”</span>`:''}. ${x.why} ${drills(null,x.word)}</li>`).join('')}</ul></details>`;
+  html+=`<h3>Group by group</h3>`+E.rows.map((r,i)=>{const mk=v=>v===null?'<span class="mu">–</span>':v?'<span class="ok">✓</span>':'<span class="no">✗</span>';
+    const pz=r.breaks.length?`<span class="no">✗</span> extra pause at ${r.breaks.map(j=>'“'+esc(clean(u.words[j].t))+' | '+esc(clean(u.words[j+1].t))+'”').join(', ')}`:r.pauseAfter===false?'<span class="no">✗</span> no pause after it':'<span class="ok">✓</span>';
+    return `<div class="gr"><div class="gt">${gHTML(u,r,I)}</div><div class="gs">
+      <span>Ending: ${mk(r.endOk)} target ${TNAME[r.g.tone]}, you ${r.move==='unclear'?'unclear':r.move+(r.delta!=null?` (${r.delta>0?'+':''}${r.delta.toFixed(1)} st)`:'')}</span>
+      <span>Focus: ${r.peakW<0?'<span class="mu">–</span>':mk(r.focOk)+' peak on “'+esc(clean(u.words[r.peakW].t))+'”'}</span>
+      <span>Range: ${r.grange==null?'–':r.grange.toFixed(1)+' st'}</span><span>Pauses: ${pz}</span></div>${drills(i)}</div>`}).join('');
+  if(I){const bad=u.words.map((w,i)=>({w,a:I.al[i]})).filter(x=>x.a&&x.a.st!=='ok'&&(x.a.st==='sub'||x.w.k));
+    html+=`<h3>Pronunciation check: ${I.pct}% of words recognised</h3>`+(bad.length?`<table class="stack"><thead><tr><th>Word</th><th>Heard as</th><th>Likely problem</th></tr></thead><tbody>${bad.map(x=>`<tr><td><b>${esc(clean(x.w.t))}</b> ${drills(null,clean(x.w.t))}</td><td>${x.a.h?esc(x.a.h):'<span class="mu">not heard</span>'}</td><td>${diagnose(x.w.c,x.a.h).why}</td></tr>`).join('')}</tbody></table>`:'<p>Every content word was recognised.</p>')}
+  else if(SRc)html+='<p class="sm mu">Word-by-word pronunciation is checked only with live recording in Chrome or Edge.</p>';
+  html+=`<h3>Your attempts</h3><table><thead><tr><th>#</th><th class="r">Score</th><th class="r">Range</th><th class="r">WPM</th><th class="r">Pauses</th><th class="r">Endings</th><th class="r">Words heard</th></tr></thead><tbody>`+
+    h.map((x,i)=>`<tr><td>${i+1}</td><td class="r"><b>${x.s==null?'–':x.s.toFixed(1)}</b></td><td class="r">${x.r.toFixed(1)} st</td><td class="r">${Math.round(x.w)}</td><td class="r">${x.p}</td><td class="r">${x.e}</td><td class="r">${x.i}</td></tr>`).join('')+'</tbody></table>';
+  $('#fb').innerHTML=html}
+
+/* ---------- start ---------- */
+loadProg();if(load()){$('#shL').checked=S.showL;$('#shE').checked=S.showE;$('#txt').value=S.text;$('#txt').dispatchEvent(new Event('input'));showMain();renderAll()}
+else{$('#txt').value=SAMPLE;$('#txt').dispatchEvent(new Event('input'));S.text=SAMPLE;S.sents=parse(SAMPLE);showMain();renderAll()}
+renderWho();flush();
+window.__ic={parse,track,evaluate,unit,S,handle,align,diagnose};
+}
+</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</body>
+</html>
