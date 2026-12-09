@@ -107,6 +107,11 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
 .big .scr{font-size:21px;line-height:2.4}
 .en{border-bottom:2px dotted var(--te);padding-bottom:1px}
 .lk{display:inline-block;width:16px;height:6px;border:2px solid var(--te);border-top:0;border-radius:0 0 50% 50% / 0 0 100% 100%;vertical-align:-1px;margin:0 -1px}
+.ipa{font-family:'Charis SIL','Doulos SIL','Gentium Plus','Segoe UI','Noto Sans','DejaVu Sans',system-ui,sans-serif;font-style:normal;letter-spacing:.01em}
+.wcard{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(520px,calc(100% - 24px));background:var(--pa);border:2px solid var(--te);border-radius:14px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.18);z-index:50}
+.wcard .wh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}.wcard .wh b{font:600 22px Newsreader,Georgia,serif}.wcard .ipa{font-size:20px;color:var(--te)}
+.wcard .pat{font-size:18px;letter-spacing:.2em;color:var(--ink)}.wcard p{margin:4px 0;font-size:14px}.wcard .x{position:absolute;right:8px;top:6px;border:0;background:none;font-size:20px;min-width:40px;min-height:40px}
+.chip.wc{cursor:pointer}
 .chk{display:inline-flex;align-items:center;gap:6px;font-size:14px;min-height:40px;padding:0 4px;cursor:pointer}
 .chk input{width:18px;height:18px;accent-color:var(--te)}
 </style>
@@ -124,7 +129,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
     <div class="tools">
       <span class="sm mu">Tap a word to</span>
       <div class="seg" role="group" aria-label="Edit mode">
-        <button id="mF" aria-pressed="true">move the focus</button><button id="mP" aria-pressed="false">add / remove a pause</button>
+        <button id="mW" aria-pressed="true">see &amp; hear it</button><button id="mF" aria-pressed="false">move the focus</button><button id="mP" aria-pressed="false">add / remove a pause</button>
       </div>
       <button class="btn sm" id="reset" style="min-height:40px">Reset marks</button>
       <label class="chk"><input type="checkbox" id="shL" checked> linking <span class="lk"></span></label>
@@ -252,6 +257,7 @@ details li{margin-bottom:6px}
       <li><b>Pauses</b> are silences of 250 ms or more. They are matched to expected group boundaries by position in the text, so the alignment is approximate.</li>
       <li><b>Endings</b> compare the slope of the last stretch of voicing in each group (more than ±1.5 semitones counts as a rise or fall) with the marked tone. <b>Focus</b> checks whether the pitch peak in a falling group lands within one word of the marked focus word.</li>
       <li><b>Machine listener</b> (live recording in Chrome or Edge only) uses the browser's speech recogniser, which sends audio to the browser vendor's server. It is a rough intelligibility check, not an accent score.</li>
+      <li><b>Word pronunciation and stress.</b> In <i>see &amp; hear it</i> mode, tapping a word shows its transcription, syllable count and stressed syllable, with normal and slow playback. Transcriptions come from the CMU Pronouncing Dictionary (American English, public domain, loaded once from a free CDN), converted automatically to IPA with a simple syllable-division rule, so syllable boundaries are approximate. The checklist lists every word of two or more syllables with its stress pattern, and feedback shows the dictionary form of words the machine listener missed. The tool shows how a word should sound; it does not judge whether the learner stressed the right syllable.</li>
       <li><b>Vietnamese speaker checklist.</b> Linking marks (‿) join a word ending in a consonant sound to a following word beginning with a vowel sound inside the same thought group. Dotted endings flag -ed and -s endings (with their predicted sound), final clusters, <i>n't</i>, and final consonants that do not occur, or occur only unreleased, in Vietnamese syllable codas (e.g., /b d g f v l s z ʃ tʃ dʒ θ/). Function words are left unmarked and listed instead as weak forms. Both are spelling-based guesses, so a few words will be marked wrongly (e.g., -sed can be /st/ or /zd/). After recording, extra pauses are traced to the nearest word boundary to show broken links, and words missed by the machine listener are cross-checked against marked endings. The release of final consonants is not measured acoustically; without the machine listener, learners get a self-check prompt instead.</li>
       <li><b>Model voice</b> uses the device's built-in text-to-speech. It does not follow the edited focus marks, so present it as one possible reading.</li>
       <li><b>Three practice units.</b> <i>Sentence</i> and <i>Paragraph</i> give the full group-by-group check. Paragraphs follow the line breaks in the text; a paragraph longer than about 6 sentences or 120 words is split into shorter parts, so each part takes under a minute to say. <i>Whole speech</i> (up to 10 minutes) reports only measures that stay reliable over a long recording: speaking time, words per minute, typical pitch range (the median of 20-second windows, which is less affected by the voice getting lower and more tired over time), flat stretches, pauses compared with the number of group boundaries, and long pauses of 2 s or more. Places in the text are estimated from timing, so they are approximate (within a sentence or two).</li>
@@ -263,6 +269,7 @@ details li{margin-bottom:6px}
   </details>
 </section>
 
+<div class="wcard" id="wcard" hidden role="dialog" aria-label="Word pronunciation"></div>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -298,7 +305,7 @@ const clean=t=>t.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g,'');
 function wordHTML(w,en){if(!en||!S.showE)return esc(w.t);const m=w.t.match(/^(.*?[A-Za-z0-9])([^A-Za-z0-9]*)$/);if(!m)return esc(w.t);
   const n=Math.min(en.n,m[1].length);return esc(m[1].slice(0,-n))+'<span class="en">'+esc(m[1].slice(-n))+'</span>'+esc(m[2])}
 const ARROW={fall:'↘',rise:'↗',cont:'→'},TNAME={fall:'fall',rise:'rise',cont:'continue'};
-const S={text:'',sents:[],cur:0,mode:'F',u:'s',hist:{},prog:{},showL:true,showE:true};
+const S={text:'',sents:[],cur:0,mode:'W',u:'s',hist:{},prog:{},showL:true,showE:true};
 
 function syl(w){w=w.replace(/[^a-z]/g,'');if(!w)return 1;if(w.length<=3)return 1;w=w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/,'').replace(/^y/,'');const m=w.match(/[aeiouy]{1,2}/g);return Math.max(1,m?m.length:1)}
 function parse(text){const out=[];let p=0;
@@ -369,7 +376,42 @@ function renderTgt(){renderVN();$('#tgt').innerHTML=idxs().map(i=>sentHTML(S.sen
   for(const [id,m] of [['#uS','s'],['#uP','p'],['#uW','w']])$(id).setAttribute('aria-pressed',S.u===m);
   $('#key').innerHTML=S.u==='w'?'<span>Each bar = 20 seconds of speech. Bar height = pitch range.</span><span style="color:var(--rd)">Red = flat (under 4 semitones)</span><span>Tap a bar to listen to that part.</span>':'<span><i></i>your pitch</span><span><i class="d"></i>target shape (focus up, then the tone)</span><span>shaded = pause</span>';
   $('#emp').innerHTML=S.u==='w'?'Record the whole speech (up to 10 minutes).<br>You will see how your pitch range changes over time and where it goes flat.':'Record yourself reading the text above.<br>Your pitch line will appear here, over the dashed target shape.'}
-let vnSay={L:[],E:[]};
+/* ---------- pronunciation dictionary (CMU Pronouncing Dictionary, American English) ---------- */
+let DICT=null,dictState='idle',wcW='';
+const DICT_URLS=['https://cdn.jsdelivr.net/npm/cmu-pronouncing-dictionary@3.0.0/index.js','https://cdn.jsdelivr.net/npm/cmu-pronouncing-dictionary@3.0.0/+esm'];
+async function loadDict(){if(dictState!=='idle')return;dictState='loading';
+  for(const u of DICT_URLS){try{const m=await import(u);if(m&&m.dictionary){DICT=m.dictionary;dictState='ready';break}}catch(e){}}
+  if(dictState!=='ready')dictState='failed';
+  if(S.sents.length)renderVN();if(wcW&&!$('#wcard').hidden)showWord(wcW)}
+const AV={AA:'ɑ',AE:'æ',AO:'ɔ',AW:'aʊ',AY:'aɪ',EH:'ɛ',EY:'eɪ',IH:'ɪ',IY:'i',OW:'oʊ',OY:'ɔɪ',UH:'ʊ',UW:'u'};
+const AC={B:'b',CH:'tʃ',D:'d',DH:'ð',F:'f',G:'ɡ',HH:'h',JH:'dʒ',K:'k',L:'l',M:'m',N:'n',NG:'ŋ',P:'p',R:'r',S:'s',SH:'ʃ',T:'t',TH:'θ',V:'v',W:'w',Y:'j',Z:'z',ZH:'ʒ'};
+const ONS=new Set('P R|P L|B R|B L|T R|D R|K R|K L|G R|G L|F R|F L|TH R|SH R|S P|S T|S K|S M|S N|S L|S W|S P R|S T R|S K R|S P L|S K W|T W|D W|K W|G W|TH W|P Y|B Y|F Y|V Y|M Y|K Y|HH Y|S K Y|S P Y'.split('|'));
+function syllabify(ph){const idx=[];ph.forEach((p,i)=>{if(/\d$/.test(p))idx.push(i)});if(!idx.length)return [{p:ph,s:0}];
+  const out=[];let start=0;
+  idx.forEach((vi,k)=>{const nx=idx[k+1];let end=ph.length;
+    if(nx!=null){const cons=ph.slice(vi+1,nx);let take=0;
+      for(let n=cons.length;n>=1;n--){const on=cons.slice(cons.length-n);if(n===1?on[0]!=='NG':ONS.has(on.join(' '))){take=n;break}}
+      end=nx-take}
+    out.push({p:ph.slice(start,end),s:+ph[vi].slice(-1)});start=end});
+  return out}
+function toIPA(sy){const multi=sy.length>1;return sy.map(x=>(multi&&x.s===1?'ˈ':multi&&x.s===2?'ˌ':'')+x.p.map(p=>{const b=p.replace(/\d$/,''),st=p.slice(-1);
+  return b==='AH'?(st==='0'?'ə':'ʌ'):b==='ER'?(st==='0'?'ɚ':'ɝ'):(AV[b]||AC[b]||'')}).join('')).join('')}
+const ord=n=>['1st','2nd','3rd'][n-1]||n+'th';
+function pron(t){if(!DICT||!t)return null;const c=String(t).toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z'\-]/g,'').replace(/^['\-]+|['\-]+$/g,'');if(!c)return null;
+  const parts=c.split('-').filter(Boolean),res=[];for(const q of parts){const e=DICT[q];if(!e)return null;res.push(e)}
+  const sy=syllabify(res.join(' ').split(' ')),ipa=toIPA(sy);let alt=null;
+  if(parts.length===1&&DICT[parts[0]+'(1)']){const a=toIPA(syllabify(DICT[parts[0]+'(1)'].split(' ')));if(a!==ipa)alt=a}
+  return {ipa,alt,n:sy.length,stress:sy.findIndex(x=>x.s===1),pat:sy.map(x=>x.s===1?'●':'•').join(' ')}}
+function stressText(p){return p.n>1&&p.stress>=0?`${p.n} syllables · stress on the ${ord(p.stress+1)}`:p.n===1?'1 syllable':`${p.n} syllables`}
+function showWord(t){wcW=clean(t);if(!wcW)return;const el=$('#wcard');el.hidden=false;if(dictState==='idle')loadDict();
+  const c=wcW.toLowerCase().replace(/[’]/g,"'").replace(/[^a-z0-9']/g,''),en=ending(c),p=pron(wcW);
+  let body;
+  if(p)body=`<span class="ipa">/${esc(p.ipa)}/</span>${p.n>1?`<span class="pat" aria-label="stress pattern">${p.pat}</span>`:''}</div><p>${stressText(p)}${p.alt?` · also <span class="ipa">/${esc(p.alt)}/</span>`:''}</p>`;
+  else body=`</div><p class="mu">${dictState==='loading'?'Loading the pronunciation dictionary…':dictState==='failed'?'The pronunciation dictionary could not be loaded. Check the internet connection.':'This word is not in the dictionary (names and rare words may be missing).'}</p>`;
+  el.innerHTML=`<button class="x" id="wcx" aria-label="Close">✕</button><div class="wh"><b>${esc(wcW)}</b>${body}${en?`<p>Ending: <b>${esc(en.lab)}</b>, say it clearly.</p>`:''}
+    ${synth?`<div class="ctl" style="margin:6px 0 0"><button class="dr" data-wh="0.95">▶ Hear it</button><button class="dr" data-wh="0.6">▶ Slowly</button></div>`:''}<p class="sm mu" style="margin-top:6px">American English, from the CMU Pronouncing Dictionary. The marked syllable (ˈ and ●) carries the word stress.</p>`}
+
+let vnSay={L:[],E:[],S:[]};
 function renderVN(){const u=unit(),pairs=[],seen=new Set(),ends=new Map(),weak=new Map();
   u.groups.forEach(g=>{for(let j=g.s;j<g.e;j++)if(links(u.words[j],u.words[j+1])){const t=clean(u.words[j].t)+'‿'+clean(u.words[j+1].t);if(!seen.has(t.toLowerCase())){seen.add(t.toLowerCase());pairs.push(t)}}});
   u.words.forEach(w=>{const e=ending(w.c);if(e&&!ends.has(w.c))ends.set(w.c,{t:clean(w.t),lab:e.lab});if(WEAK[w.c]&&!weak.has(w.c))weak.set(w.c,WEAK[w.c])});
@@ -378,6 +420,11 @@ function renderVN(){const u=unit(),pairs=[],seen=new Set(),ends=new Map(),weak=n
   let h='';
   h+=`<h4>Link these words ${pairs.length?sb('L'):''}</h4><p>Carry the final consonant onto the next vowel: <i>talk<span class="lk"></span>about</i> sounds like “tal-kabout”. Don't stop or put a catch in the throat before the vowel.</p>`+(pairs.length?chips(pairs.map(p=>`<span class="chip">${esc(p).replace('‿','<span class="lk"></span>')}</span>`)):'<p>No consonant-to-vowel links in this text.</p>');
   h+=`<h4>Say the endings ${ends.size?sb('E'):''}</h4><p>Vietnamese syllables end in only a few sounds, with /p t k/ unreleased. English endings such as -s, -ed, clusters, /l/, /v/, /ʃ/ must be heard, especially before a vowel or a pause.</p>`+(ends.size?chips([...ends.values()].map(e=>`<span class="chip">${esc(e.t)}<i>${esc(e.lab)}</i></span>`)):'<p>No tricky endings found.</p>');
+  const stw=new Map();if(DICT)u.words.forEach(w=>{if(!w.k||stw.has(w.c))return;const p=pron(w.t);if(p&&p.n>1)stw.set(w.c,{t:clean(w.t),p})});
+  vnSay.S=[...stw.values()].map(x=>x.t);
+  h+=`<h4>Stress the right syllable ${stw.size?sb('S'):''}</h4><p>In words of two or more syllables, one syllable is longer, louder and higher (●). Giving every syllable the same weight, as in Vietnamese, makes words hard to recognise. Tap a word to see and hear it.</p>`+
+    (dictState==='ready'?(stw.size?chips([...stw.values()].map(x=>`<span class="chip wc" data-wc="${esc(x.t)}" role="button" tabindex="0">${esc(x.t)} <i class="ipa">/${esc(x.p.ipa)}/</i> <i>${x.p.pat}</i></span>`)):'<p>No words of two or more syllables.</p>'):
+      dictState==='failed'?'<p>The pronunciation dictionary could not be loaded. Check the internet connection.</p>':'<p>Loading the pronunciation dictionary…</p>');
   if(weak.size)h+=`<h4>Keep small words weak</h4><p>Unstressed function words are short, with a reduced vowel. Giving every syllable equal weight, as in Vietnamese, hides your focus words.</p>`+chips([...weak].map(([w,ip])=>`<span class="chip">${esc(w)}<i>/${ip}/</i></span>`));
   $('#vn').innerHTML=h}
 function renderAll(){renderMap();renderTgt();save()}
@@ -392,13 +439,13 @@ function showMain(){const on=S.sents.length>0;$('#main').hidden=!on;$('#inp').cl
   if(on){const n=S.sents.reduce((a,x)=>a+x.words.length,0);$('#sum').textContent=`${nParts()} paragraph${nParts()>1?'s':''}, ${S.sents.length} sentences, ${n} words (about ${Math.max(1,Math.round(n/130))} min)`}}
 $('#txt').addEventListener('input',()=>{const n=($('#txt').value.match(/\S+/g)||[]).length;$('#cnt').textContent=n?n+' words':''});
 $('#sample').onclick=()=>{$('#txt').value=SAMPLE;$('#txt').dispatchEvent(new Event('input'))};
-$('#build').onclick=()=>{const t=$('#txt').value.trim();if(!t){setStatus('');$('#cnt').textContent='Paste a speech first.';return}
+$('#build').onclick=()=>{loadDict();const t=$('#txt').value.trim();if(!t){setStatus('');$('#cnt').textContent='Paste a speech first.';return}
   S.text=t;S.sents=parse(t);S.cur=0;S.hist={};clearResult();showMain();renderAll()};
 $('#edit').onclick=()=>{$('#inp').classList.remove('min');$('#txt').focus()};
 $('#reset').onclick=()=>{S.sents=parse(S.text);S.cur=Math.min(S.cur,S.sents.length-1);renderAll()};
-const setMode=m=>{S.mode=m;$('#mF').setAttribute('aria-pressed',m==='F');$('#mP').setAttribute('aria-pressed',m==='P')};
+const setMode=m=>{S.mode=m;['W','F','P'].forEach(k=>$('#m'+k).setAttribute('aria-pressed',m===k))};
 $('#shL').onchange=e=>{S.showL=e.target.checked;renderAll()};$('#shE').onchange=e=>{S.showE=e.target.checked;renderAll()};
-$('#mF').onclick=()=>setMode('F');$('#mP').onclick=()=>setMode('P');
+$('#mW').onclick=()=>setMode('W');$('#mF').onclick=()=>setMode('F');$('#mP').onclick=()=>setMode('P');
 const go=d=>{if(S.u==='p'){const t=S.sents[S.cur].p+d,i=S.sents.findIndex(x=>x.p===t);if(i>=0){S.cur=i;clearResult();renderAll()}return}
   const i=S.cur+d;if(i>=0&&i<S.sents.length){S.cur=i;clearResult();renderAll()}};$('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);
 const setU=m=>{if(S.u===m)return;S.u=m;$('#vnd').open=m!=='w';clearResult();renderAll()};
@@ -410,6 +457,10 @@ document.addEventListener('click',e=>{
   const dr=e.target.closest('[data-dr]');if(dr){drill(dr);return}
   const w=e.target.closest('.w'),tn=e.target.closest('.tn'),cd=e.target.closest('.card');
   if(tn){const x=S.sents[+tn.dataset.s],k=+tn.dataset.e,o=['fall','rise','cont'];x.tone[k]=o[(o.indexOf(x.tone[k])+1)%3];renderAll();return}
+  const wc=e.target.closest('[data-wc]');if(wc){showWord(wc.dataset.wc);return}
+  if(e.target.closest('#wcx')){$('#wcard').hidden=true;wcW='';return}
+  const wh=e.target.closest('[data-wh]');if(wh){speak([wcW],null,+wh.dataset.wh);return}
+  if(w&&S.mode==='W'){const si=+w.dataset.s,x=S.sents[si];showWord(x.words[+w.dataset.w].t);if(si!==S.cur&&S.u!=='w'){pick(si);renderAll()}return}
   if(w){const si=+w.dataset.s,j=+w.dataset.w,x=S.sents[si];
     if(S.mode==='F'){const g=groupsOf(x).find(g=>j>=g.s&&j<=g.e);x.focus[g.e]=j}
     else if(j<x.words.length-1){const i=x.bounds.indexOf(j);if(i>=0)x.bounds.splice(i,1);else{x.bounds.push(j);x.bounds.sort((a,b)=>a-b)}defaults(x)}
@@ -682,6 +733,7 @@ function renderWho(){const w=$('#who');if(!CF.api||!CF.cls){w.hidden=true;return
     $('#sidout').onclick=()=>{SID='';try{localStorage.removeItem('ic-sid')}catch(e){}loadProg();clearResult();renderWho();if(S.sents.length)renderMap()};syncMsg()}}
 document.addEventListener('click',e=>{if(e.target.id==='retry')flush()});
 window.addEventListener('online',flush);
+document.addEventListener('keydown',e=>{const c=e.target.closest&&e.target.closest('[data-wc]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();showWord(c.dataset.wc)}if(e.key==='Escape'&&!$('#wcard').hidden){$('#wcard').hidden=true;wcW=''}});
 
 /* ---------- scoring ---------- */
 /* TEACHER SETTINGS: score levels, and how many Achieved attempts in a row complete a sentence or paragraph */
@@ -769,7 +821,7 @@ function issuesOf(u,E,I){const L=[],cw=t=>esc(clean(t)),fw=r=>cw(u.words[r.g.f].
         why:`At the end of this group your pitch ${r.move==='rise'?'went up':r.move==='fall'?'went down':'stayed level'} (${d>0?'+':''}${d.toFixed(1)} semitones). ${t==='fall'?'A rising or level ending on a statement sounds unfinished or unsure.':t==='rise'?'A yes/no question needs a clear rise at the end.':'A full fall here sounds as if the sentence has already finished.'}`,
         steps:ST[t](fw(r),lw(r))})}
     if(r.focOk===false){const pk=cw(u.words[r.peakW].t);L.push({sev:2,type:'focus',g:i,title:`Stress “${fw(r).toUpperCase()}”, not “${pk}”`,
-      why:`Your highest pitch was on “${pk}”. The focus word carries the new or most important information, so it needs the biggest pitch jump.`,steps:ST.focus(fw(r),pk)})}
+      why:`Your highest pitch was on “${pk}”. The focus word carries the new or most important information, so it needs the biggest pitch jump.`,steps:(()=>{const st=ST.focus(fw(r),pk),pp=pron(u.words[r.g.f].t);if(pp&&pp.n>1&&pp.stress>=0)st.splice(1,0,`Inside “${fw(r)}”, put the jump on the ${ord(pp.stress+1)} syllable: <span class="ipa">/${esc(pp.ipa)}/</span> ${pp.pat}.`);return st})()})}
     if(r.grange!=null&&r.grange<2.5&&E.range>=4)L.push({sev:1.6,type:'gflat',g:i,title:`This group is flat (${r.grange.toFixed(1)} semitones)`,why:'Your voice hardly moves here, so the focus word does not stand out.',steps:ST.flat(fw(r))});
     r.breaks.forEach(j=>{const a=cw(u.words[j].t),b=cw(u.words[j+1].t),lk=links(u.words[j],u.words[j+1]);
       L.push({sev:lk?2:1.7,type:'break',g:i,title:lk?`Link “${a}<span class="lk"></span>${b}”: don't stop between them`:`Extra pause between “${a}” and “${b}”`,
@@ -779,7 +831,7 @@ function issuesOf(u,E,I){const L=[],cw=t=>esc(clean(t)),fw=r=>cw(u.words[r.g.f].
   else if(E.wpm>175)L.push({sev:1.2,type:'pace',g:null,title:`Slow down (${Math.round(E.wpm)} words per minute)`,why:'Listeners need time to follow each idea.',steps:ST.fast()});
   const rowOf=i=>E.rows.findIndex(r=>i>=r.g.s&&i<=r.g.e);
   if(I)u.words.forEach((w,i)=>{const a=I.al[i];if(!a||a.st==='ok'||(a.st==='del'&&!w.k))return;const d=diagnose(w.c,a.h),en=ending(w.c);
-    L.push({sev:a.st==='sub'?2.4:1.8,type:'word',g:rowOf(i),word:clean(w.t),title:`Pronounce “${cw(w.t)}” clearly${en?` <span class="mu">(${esc(en.lab)})</span>`:''}`,why:d.why,steps:d.how})});
+    L.push({sev:a.st==='sub'?2.4:1.8,type:'word',g:rowOf(i),word:clean(w.t),title:`Pronounce “${cw(w.t)}” clearly${en?` <span class="mu">(${esc(en.lab)})</span>`:''}`,why:d.why,steps:(()=>{const pp=pron(w.t);return pp?[`It should sound like <span class="ipa">/${esc(pp.ipa)}/</span>${pp.n>1&&pp.stress>=0?`, with the stress on the ${ord(pp.stress+1)} syllable (${pp.pat})`:''}.`,...d.how]:d.how})()})});
   else{const ew=[...new Set(u.words.filter(w=>ending(w.c)).map(w=>clean(w.t)))];if(ew.length)L.push({sev:0.8,type:'self',g:null,title:'Check your word endings yourself',
     why:'Word-by-word pronunciation is checked only with live recording in Chrome or Edge. For this recording, listen for yourself.',steps:[`Press ▶ You (or play your recording) and listen for the final sounds of: ${ew.slice(0,8).map(esc).join(', ')}.`,'If an ending is missing, say the word slowly with its ending three times, then record again.']})}
   return L.sort((a,b)=>b.sev-a.sev)}
@@ -800,7 +852,7 @@ function renderDetail(u,E,A,I,sc,P,h){const L=issuesOf(u,E,I),plan=[],used=new S
       <span>Focus: ${r.peakW<0?'<span class="mu">–</span>':mk(r.focOk)+' peak on “'+esc(clean(u.words[r.peakW].t))+'”'}</span>
       <span>Range: ${r.grange==null?'–':r.grange.toFixed(1)+' st'}</span><span>Pauses: ${pz}</span></div>${drills(i)}</div>`}).join('');
   if(I){const bad=u.words.map((w,i)=>({w,a:I.al[i]})).filter(x=>x.a&&x.a.st!=='ok'&&(x.a.st==='sub'||x.w.k));
-    html+=`<h3>Pronunciation check: ${I.pct}% of words recognised</h3>`+(bad.length?`<table class="stack"><thead><tr><th>Word</th><th>Heard as</th><th>Likely problem</th></tr></thead><tbody>${bad.map(x=>`<tr><td><b>${esc(clean(x.w.t))}</b> ${drills(null,clean(x.w.t))}</td><td>${x.a.h?esc(x.a.h):'<span class="mu">not heard</span>'}</td><td>${diagnose(x.w.c,x.a.h).why}</td></tr>`).join('')}</tbody></table>`:'<p>Every content word was recognised.</p>')}
+    html+=`<h3>Pronunciation check: ${I.pct}% of words recognised</h3>`+(bad.length?`<table class="stack"><thead><tr><th>Word</th><th>Heard as</th><th>Likely problem</th></tr></thead><tbody>${bad.map(x=>{const pp=pron(x.w.t);return `<tr><td><b>${esc(clean(x.w.t))}</b>${pp?` <span class="ipa mu">/${esc(pp.ipa)}/</span>`:''} ${drills(null,clean(x.w.t))}</td><td>${x.a.h?esc(x.a.h):'<span class="mu">not heard</span>'}</td><td>${diagnose(x.w.c,x.a.h).why}</td></tr>`}).join('')}</tbody></table>`:'<p>Every content word was recognised.</p>')}
   else if(SRc)html+='<p class="sm mu">Word-by-word pronunciation is checked only with live recording in Chrome or Edge.</p>';
   html+=`<h3>Your attempts</h3><table><thead><tr><th>#</th><th class="r">Score</th><th class="r">Range</th><th class="r">WPM</th><th class="r">Pauses</th><th class="r">Endings</th><th class="r">Words heard</th></tr></thead><tbody>`+
     h.map((x,i)=>`<tr><td>${i+1}</td><td class="r"><b>${x.s==null?'–':x.s.toFixed(1)}</b></td><td class="r">${x.r.toFixed(1)} st</td><td class="r">${Math.round(x.w)}</td><td class="r">${x.p}</td><td class="r">${x.e}</td><td class="r">${x.i}</td></tr>`).join('')+'</tbody></table>';
@@ -809,7 +861,7 @@ function renderDetail(u,E,A,I,sc,P,h){const L=issuesOf(u,E,I),plan=[],used=new S
 /* ---------- start ---------- */
 loadProg();if(load()){$('#shL').checked=S.showL;$('#shE').checked=S.showE;$('#txt').value=S.text;$('#txt').dispatchEvent(new Event('input'));showMain();renderAll()}
 else{$('#txt').value=SAMPLE;$('#txt').dispatchEvent(new Event('input'));S.text=SAMPLE;S.sents=parse(SAMPLE);showMain();renderAll()}
-renderWho();flush();
+renderWho();flush();if(S.sents.length)loadDict();
 window.__ic={parse,track,evaluate,unit,S,handle,align,diagnose};
 }
 </script>
