@@ -143,8 +143,10 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
   </section>
 
 <style>
-.desk{background:var(--pa);border:1px solid var(--ln);border-radius:16px;padding:16px;position:sticky;top:12px}
-@media(max-width:960px){.desk{position:static}}
+.desk{background:var(--pa);border:1px solid var(--ln);border-radius:16px;padding:16px;position:sticky;top:12px;
+  max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--te) transparent}
+.desk::-webkit-scrollbar{width:10px}.desk::-webkit-scrollbar-thumb{background:var(--te);border-radius:5px;border:3px solid var(--pa)}
+@media(max-width:960px){.desk{position:static;max-height:none;overflow:visible}}
 .tgt{background:var(--bg);border-radius:12px;padding:10px 14px;margin:10px 0;max-height:240px;overflow:auto}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .ctl select{min-height:44px;border:1px solid var(--ln);border-radius:10px;background:var(--pa);padding:0 8px;max-width:220px;font-size:15px}
