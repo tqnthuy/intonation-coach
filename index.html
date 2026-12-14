@@ -247,6 +247,24 @@ details{background:var(--pa);border:1px solid var(--ln);border-radius:14px;paddi
 summary{font-weight:600;cursor:pointer;min-height:32px}
 details li{margin-bottom:6px}
 </style>
+<style>
+.rs{background:var(--pa);border:2px dashed var(--te);border-radius:16px;padding:16px}
+.rs h2{font-size:22px;margin-bottom:6px}.rs textarea{width:100%;min-height:90px;border:1px solid var(--ln);border-radius:10px;padding:10px;background:var(--bg);font:15px/1.5 Newsreader,Georgia,serif}
+.rs table{font-size:12.5px}.rs td,.rs th{white-space:nowrap}.rs td.err{color:var(--rd);white-space:normal}.rs td.note{color:var(--rd);font-weight:600;white-space:normal;min-width:16em}
+</style>
+<section class="band" id="research" hidden>
+  <div class="rs">
+    <h2>Research: batch analysis</h2>
+    <p class="sm mu" style="margin:0 0 10px">For researchers. Analyse many recordings at once with the same measures the practice page uses (no machine listener), then copy the results into a spreadsheet. Files stay on this computer; nothing is uploaded or sent.</p>
+    <div class="ctl"><span class="btn up">Choose audio files<input type="file" id="bFiles" multiple accept="audio/*,video/mp4,.m4a,.mp3,.wav,.webm,.ogg,.aac"></span><span class="sm" id="bFn">No files chosen</span></div>
+    <div class="ctl"><span class="btn up">Reference texts (CSV)<input type="file" id="bCsv" accept=".csv,text/csv,text/plain"></span><span class="sm" id="bCn">CSV with two columns: file name, reference text</span></div>
+    <label for="bTxt" class="sm" style="display:block;margin:8px 0 4px">Reference text for files not listed in the CSV (optional)</label>
+    <textarea id="bTxt" placeholder="Paste the text the speaker read, or the transcript of a spontaneous talk."></textarea>
+    <div class="ctl"><button class="btn pr" id="bRun">Analyse</button><button class="btn" id="bCopy" disabled>Copy table</button><button class="btn" id="bDl" disabled>Download CSV</button><span class="sm" id="bSt" role="status"></span></div>
+    <div class="scroll"><table id="bTbl"></table></div>
+  </div>
+</section>
+
 <section class="band">
   <details>
     <summary>Notes for teachers: what the tool measures and its limits</summary>
@@ -264,6 +282,7 @@ details li{margin-bottom:6px}
       <li><b>Score (1–10).</b> Sentence and Paragraph: pitch movement 20%, rise/fall endings 20%, focus-word stress 15%, thought groups and pauses 15%, pace 10%, word clarity 20% (live recording in Chrome or Edge only; otherwise its weight is shared among the others). Whole speech: pitch movement 30%, no flat stretches 15%, pausing 15%, no long pauses 10%, pace 10%, word clarity 20%. Each part is scored 0–10 and the weighted total is mapped to 1–10. Levels: <b>Stable</b> from 6.0, <b>Achieved</b> from 8.0. A sentence or paragraph is <b>complete</b> after 2 Achieved attempts in a row; the whole speech after one. These cut-offs are starting values chosen for practice, not validated norms: pilot them with a few students and adjust (they are the TEACHER SETTINGS line in the file). The score is for self-practice and should not be used as a test mark.</li>
       <li><b>Feedback and drills.</b> The practice plan lists the three most important problems, each tied to a specific thought group or word, with the measurement behind it and step-by-step practice. <i>♪ Melody</i> plays the target intonation as a hum (stressed syllables long and high, small words short and low) so learners can hum it before saying the words. <i>▶ You</i> replays the learner's own version of that group. Pronunciation feedback is word-level: when the machine listener hears a different word (e.g., “work” for “worked”), the tool compares the two spellings to suggest a likely cause (lost ending, unclear final or first sound, unclear vowel). It does not analyse individual phonemes; that would need a dedicated pronunciation-assessment service.</li>
       <li><b>Teacher dashboard.</b> When the page is opened from a class link made in the teacher dashboard (it adds <code>?api=…&amp;class=…</code> to the address), learners enter their student ID and every scored attempt is sent to the teacher's Google Sheet: scores, measurements, issue types and missed words, but never the recording. Results are kept on the device until they are sent. Progress is stored per student ID, so a shared lab computer keeps each learner's progress apart. <i>Save this recording</i> downloads the take with the student ID in the file name, for submitting first and last recordings.</li>
+      <li><b>Research data.</b> When students practise from a class link, the tool also records which practice buttons they use (model, chunks, melody, replay of their own group, word cards, checklist audio, recording starts and uploads) with time stamps, and lists the problems found in each thought group of every attempt, so that researchers can study how feedback is taken up. Each row carries the tool version. Researchers can open this page with <code>#research</code> at the end of the address to analyse many recordings at once and export the measures.</li>
       <li><b>Hosting.</b> Live recording needs the page to be served over HTTPS (any static host works). If the microphone is blocked, learners can record on a phone and upload the file. Nothing is stored on a server; the speech text and marks are saved only in the learner's own browser.</li>
     </ul>
   </details>
@@ -346,6 +365,7 @@ function defaults(x){const gs=groupsOf(x),nf={},nt={};
     nt[g.e]=x.tone[g.e]||(i===gs.length-1?(x.q&&!x.wh?'rise':'fall'):'cont')});
   x.focus=nf;x.tone=nt}
 
+const APP_VERSION='2026.12.14';
 const CF=(()=>{let c={};try{c=JSON.parse(localStorage.getItem('ic-cfg')||'{}')||{}}catch(e){}
   try{const q=new URLSearchParams(location.search),api=q.get('api'),cl=q.get('class');
     if(api&&/^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/.test(api))c.api=api;
@@ -434,6 +454,10 @@ function unit(){const ix=idxs(),words=[],groups=[],si=[];
     groupsOf(x).forEach(g=>groups.push({s:g.s+off,e:g.e+off,f:x.focus[g.e]+off,tone:x.tone[g.e]}))}
   return {words,groups,si,mode:S.u,label:S.u==='w'?'Whole speech':S.u==='p'?`Paragraph ${S.sents[ix[0]].p+1}`:`Sentence ${ix[0]+1}`,key:S.u==='w'?'whole':S.u+':'+S.sents[ix[0]].text,texts:ix.map(i=>S.sents[i].text)}}
 
+function unitFrom(list,label){const words=[],groups=[],si=[];
+  list.forEach((x,i)=>{const off=words.length;words.push(...x.words);x.words.forEach(()=>si.push(i));
+    groupsOf(x).forEach(g=>groups.push({s:g.s+off,e:g.e+off,f:x.focus[g.e]+off,tone:x.tone[g.e]}))});
+  return {words,groups,si,mode:'p',label,key:'batch',texts:list.map(x=>x.text)}}
 function setStatus(t){$('#st').textContent=t}
 function showMain(){const on=S.sents.length>0;$('#main').hidden=!on;$('#inp').classList.toggle('min',on);
   if(on){const n=S.sents.reduce((a,x)=>a+x.words.length,0);$('#sum').textContent=`${nParts()} paragraph${nParts()>1?'s':''}, ${S.sents.length} sentences, ${n} words (about ${Math.max(1,Math.round(n/130))} min)`}}
@@ -453,21 +477,21 @@ $('#uS').onclick=()=>setU('s');$('#uP').onclick=()=>setU('p');$('#uW').onclick=(
 
 function pick(i){if(S.u==='w'||i===S.cur)return;const same=S.u==='p'&&S.sents[i].p===S.sents[S.cur].p;S.cur=i;if(!same)clearResult()}
 document.addEventListener('click',e=>{
-  const sy=e.target.closest('[data-say]');if(sy){const l=vnSay[sy.dataset.say]||[];if(l.length&&synth){speak([l.join('. ')+'.'],null,Math.min(+$('#rate').value,0.8))}return}
+  const sy=e.target.closest('[data-say]');if(sy){logEv('checklist_hear',{L:'links',E:'endings',S:'stress'}[sy.dataset.say]||sy.dataset.say);const l=vnSay[sy.dataset.say]||[];if(l.length&&synth){speak([l.join('. ')+'.'],null,Math.min(+$('#rate').value,0.8))}return}
   const dr=e.target.closest('[data-dr]');if(dr){drill(dr);return}
   const w=e.target.closest('.w'),tn=e.target.closest('.tn'),cd=e.target.closest('.card');
   if(tn){const x=S.sents[+tn.dataset.s],k=+tn.dataset.e,o=['fall','rise','cont'];x.tone[k]=o[(o.indexOf(x.tone[k])+1)%3];renderAll();return}
-  const wc=e.target.closest('[data-wc]');if(wc){showWord(wc.dataset.wc);return}
+  const wc=e.target.closest('[data-wc]');if(wc){logEv('word_card','checklist:'+wc.dataset.wc);showWord(wc.dataset.wc);return}
   if(e.target.closest('#wcx')){$('#wcard').hidden=true;wcW='';return}
-  const wh=e.target.closest('[data-wh]');if(wh){speak([wcW],null,+wh.dataset.wh);return}
-  if(w&&S.mode==='W'){const si=+w.dataset.s,x=S.sents[si];showWord(x.words[+w.dataset.w].t);if(si!==S.cur&&S.u!=='w'){pick(si);renderAll()}return}
+  const wh=e.target.closest('[data-wh]');if(wh){logEv(+wh.dataset.wh<0.8?'word_hear_slow':'word_hear',wcW);speak([wcW],null,+wh.dataset.wh);return}
+  if(w&&S.mode==='W'){const si=+w.dataset.s,x=S.sents[si];logEv('word_card','map:'+clean(x.words[+w.dataset.w].t));showWord(x.words[+w.dataset.w].t);if(si!==S.cur&&S.u!=='w'){pick(si);renderAll()}return}
   if(w){const si=+w.dataset.s,j=+w.dataset.w,x=S.sents[si];
     if(S.mode==='F'){const g=groupsOf(x).find(g=>j>=g.s&&j<=g.e);x.focus[g.e]=j}
     else if(j<x.words.length-1){const i=x.bounds.indexOf(j);if(i>=0)x.bounds.splice(i,1);else{x.bounds.push(j);x.bounds.sort((a,b)=>a-b)}defaults(x)}
     pick(si);renderAll();return}
   if(cd&&S.u!=='w'){const i=+cd.dataset.c;if(i!==S.cur){pick(i);renderAll()}}
-  const gp=e.target.closest('[data-gop]');if(gp){const i=S.sents.findIndex(x=>x.p===+gp.dataset.gop);if(i>=0){S.u='p';S.cur=i;$('#vnd').open=true;clearResult();renderAll();$('.desk').scrollIntoView({behavior:'smooth',block:'start'})}return}
-  const sk=e.target.closest('[data-seek]');if(sk){const a=$('#aud');a.currentTime=+sk.dataset.seek;a.play().catch(()=>{})}
+  const gp=e.target.closest('[data-gop]');if(gp){logEv('go_paragraph','p'+(+gp.dataset.gop+1));const i=S.sents.findIndex(x=>x.p===+gp.dataset.gop);if(i>=0){S.u='p';S.cur=i;$('#vnd').open=true;clearResult();renderAll();$('.desk').scrollIntoView({behavior:'smooth',block:'start'})}return}
+  const sk=e.target.closest('[data-seek]');if(sk){logEv('listen_part',sk.dataset.seek+'s');const a=$('#aud');a.currentTime=+sk.dataset.seek;a.play().catch(()=>{})}
 });
 
 /* ---------- model voice ---------- */
@@ -481,9 +505,9 @@ if(synth){loadVoices();synth.onvoiceschanged=loadVoices}else loadVoices();
 function speak(texts,after,rate){if(!synth)return;synth.cancel();
   texts.forEach((t,i)=>{const u=new SpeechSynthesisUtterance(t);const v=voices[+$('#voice').value];u.lang=v?v.lang:'en-US';if(v)u.voice=v;u.rate=rate||+$('#rate').value;
     if(i===texts.length-1&&after)u.onend=after;synth.speak(u)})}
-$('#play').onclick=()=>{if(synth&&synth.speaking){synth.cancel();return}speak(unit().texts)};
-$('#playC').onclick=()=>{if(synth&&synth.speaking){synth.cancel();return}const u=unit();speak(u.groups.map(g=>u.words.slice(g.s,g.e+1).map(w=>w.t).join(' ')))};
-$('#cmp').onclick=()=>speak(unit().texts,()=>{const a=$('#aud');a.currentTime=0;a.play().catch(()=>{})});
+$('#play').onclick=()=>{if(synth&&synth.speaking){synth.cancel();return}logEv('model');speak(unit().texts)};
+$('#playC').onclick=()=>{if(synth&&synth.speaking){synth.cancel();return}logEv('model_chunks');const u=unit();speak(u.groups.map(g=>u.words.slice(g.s,g.e+1).map(w=>w.t).join(' ')))};
+$('#cmp').onclick=()=>logEv('model_then_me')||speak(unit().texts,()=>{const a=$('#aud');a.currentTime=0;a.play().catch(()=>{})});
 
 /* ---------- recording ---------- */
 let actx=null,rec=null,stream=null,chunks=[],raf=0,t0=0,tick=0,reco=null,heard=[];
@@ -509,13 +533,13 @@ async function startRec(){if(needId())return;
   const c=ctx();try{await c.resume()}catch(e){}
   const an=c.createAnalyser();an.fftSize=1024;c.createMediaStreamSource(stream).connect(an);const buf=new Float32Array(an.fftSize);
   const loop=()=>{an.getFloatTimeDomainData(buf);let s=0;for(const v of buf)s+=v*v;$('#lvl').style.width=Math.min(100,Math.sqrt(s/buf.length)*400)+'%';raf=requestAnimationFrame(loop)};loop();
-  rec.start();startReco();t0=Date.now();
+  rec.start();startReco();logEv('record_start');t0=Date.now();
   tick=setInterval(()=>{const s=(Date.now()-t0)/1000;$('#tm').textContent=mmss(s)+' / 10:00';if(s>=600)stopRec()},250);
   $('#rec').textContent='■ Stop';setStatus('Recording… read the text, then press Stop.')}
 const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function stopRec(){if(rec&&rec.state==='recording'){rec.stop();$('#rec').textContent='● Record';setStatus('Analysing…')}}
 $('#rec').onclick=()=>{if(rec&&rec.state==='recording')stopRec();else startRec()};
-$('#file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f||needId())return;setStatus('Analysing '+f.name+'…');handle(f,null,'upload')};
+$('#file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f||needId())return;logEv('upload',f.name.slice(0,60));setStatus('Analysing '+f.name+'…');handle(f,null,'upload')};
 
 /* ---------- pitch analysis ---------- */
 async function decode(blob){const ab=await blob.arrayBuffer();const c=ctx();
@@ -649,7 +673,8 @@ async function handle(blob,txt,src){
     const h=S.hist[u.key]=S.hist[u.key]||[];h.push({s:sc.s,d:W.span,w:W.wpm,r:W.typ,f:W.runs.length,p:`${W.np}/${W.expected}`,i:I?I.pct+'%':'–'});
     setStatus('Done. Tap a bar or a Listen button to hear that part of your speech.');renderWhole(u,W,I,h,sc,P);renderMap();
     sendAttempt(u,sc,P,src,W.span,{range:W.typ,wpm:W.wpm,boundaries:`${W.np}/${W.expected}`,extra:'',endings:'',wordsPct:I?I.pct:'',
-      issues:[W.runs.length?'flat stretch':'',W.longP.length?'long pause':'',W.expected&&W.np/W.expected<0.7?'too few pauses':'',W.expected&&W.np/W.expected>1.3?'too many pauses':'',W.wpm<95||W.wpm>175?'pace':''].filter(Boolean).join(', '),missed:missedList(u,I)});return}
+      issues:[W.runs.length?'flat stretch':'',W.longP.length?'long pause':'',W.expected&&W.np/W.expected<0.7?'too few pauses':'',W.expected&&W.np/W.expected>1.3?'too many pauses':'',W.wpm<95||W.wpm>175?'pace':''].filter(Boolean).join(', '),missed:missedList(u,I),
+      issueDetail:[...W.runs.map(r=>`flat ${mmss(r.a*W.hop)}-${mmss(r.b*W.hop)}`),...W.longP.map(l=>`long pause ${mmss(l.f*W.hop)} (${l.d.toFixed(1)} s)`)].join('; ')});return}
   const E=evaluate(u,A);if(!E){setStatus('No speech was detected. Speak a little louder or closer to the microphone.');return}
   const aud=$('#aud');aud.src=URL.createObjectURL(blob);aud.hidden=false;$('#cmpRow').hidden=!synth;setDl(blob,u);
   last={kind:'d',u,A,E};$('#emp').hidden=true;draw();const I=align(u,txt);
@@ -659,7 +684,7 @@ async function handle(blob,txt,src){
   setStatus('Done. Start with your practice plan below, then record again.');
   renderDetail(u,E,A,I,sc,P,h);renderMap();
   if(sc)sendAttempt(u,sc,P,src,sp,{range:E.range,wpm:E.wpm,boundaries:`${E.matched}/${E.expected}`,extra:E.extra,endings:`${E.ends}/${E.endsN}`,wordsPct:I?I.pct:'',
-    issues:[...new Set(issuesOf(u,E,I).map(x=>ISSUE[x.type]).filter(Boolean))].join(', '),missed:missedList(u,I)});
+    issues:[...new Set(issuesOf(u,E,I).map(x=>ISSUE[x.type]).filter(Boolean))].join(', '),missed:missedList(u,I),issueDetail:issueDetail(u,E,I)});
   if(mis)$('#fb').insertAdjacentHTML('afterbegin',`<p class="no" style="margin:12px 0 0">This recording (${mmss(sp)}) does not match the length of the selected text (about ${mmss(ex)}). Check that you chose the right practice unit: Sentence, Paragraph or Whole speech. This attempt is not scored and the feedback below is unreliable.</p>`)}
 function evalWhole(u,A){const {segs,st,hop}=A;if(!segs.length)return null;
   const T0=segs[0].a,T1=segs[segs.length-1].b,span=(T1-T0)*hop,WF=Math.round(20/hop),wins=[];
@@ -708,17 +733,26 @@ const stamp=(sep)=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return `${
 function setDl(blob,u){const a=$('#dl'),t=(blob.type||'').toLowerCase(),ext=/mp4|aac|m4a/.test(t)?'m4a':/ogg/.test(t)?'ogg':/wav/.test(t)?'wav':/mpeg|mp3/.test(t)?'mp3':'webm';
   try{if(a.href)URL.revokeObjectURL(a.href)}catch(e){}a.href=URL.createObjectURL(blob);a.download=`${SID||'recording'}_${u.label.replace(/\s+/g,'')}_${stamp('_')}.${ext}`;a.hidden=false}
 const Q={get(){try{return JSON.parse(localStorage.getItem('ic-queue')||'[]')||[]}catch(e){return []}},set(a){try{localStorage.setItem('ic-queue',JSON.stringify(a.slice(-300)))}catch(e){}}};
-let sending=false,refusedN=0;
+let sending=false,refusedN=0,evT=0;
+const EQ={get(){try{return JSON.parse(localStorage.getItem('ic-events')||'[]')||[]}catch(e){return []}},set(a){try{localStorage.setItem('ic-events',JSON.stringify(a.slice(-1000)))}catch(e){}}};
+function logEv(ev,detail){if(!CF.api||!SID||!CF.cls)return;let un='';try{un=unit().label}catch(e){}
+  const q=EQ.get();q.push({eventId:Date.now().toString(36)+Math.random().toString(36).slice(2,8),studentId:SID,classCode:CF.cls,event:ev,unit:un,
+    detail:String(detail==null?'':detail).slice(0,120),clientTime:stamp(' ')+':'+String(new Date().getSeconds()).padStart(2,'0'),version:APP_VERSION});
+  EQ.set(q);clearTimeout(evT);evT=setTimeout(flush,8000)}
+function issueDetail(u,E,I){return issuesOf(u,E,I).filter(x=>x.type!=='self').map(x=>{const r=x.g!=null&&x.g>=0?E.rows[x.g]:null;
+  const where=x.type==='flat'?'all':r?'g'+(x.g+1):'-',gt=r&&x.type!=='flat'?' ['+u.words.slice(r.g.s,r.g.e+1).map(w=>clean(w.t)).slice(0,6).join(' ')+']':'';
+  return `${where}:${x.type}${x.word?':'+x.word:''}${gt}`}).join('; ')}
 function sendAttempt(u,sc,P,src,dur,x){if(!CF.api||!SID||!CF.cls)return;const sub={};sc.c.forEach(c=>{const k=SUBK[c.k];if(k)sub[k]=Math.round(c.v*10)/10});
   const q=Q.get();q.push(Object.assign({attemptId:Date.now().toString(36)+Math.random().toString(36).slice(2,8),studentId:SID,classCode:CF.cls,
     speech:S.text.split(/\s+/).slice(0,8).join(' '),speechId:hashText(S.text),unitType:{s:'sentence',p:'paragraph',w:'whole'}[u.mode],unit:u.label,
-    score:sc.s,level:band(sc.s)[0],completed:!!P.done,sub,duration:Math.round(dur),source:src||'',clientTime:stamp(' ')},x,
+    score:sc.s,level:band(sc.s)[0],completed:!!P.done,sub,duration:Math.round(dur),source:src||'',clientTime:stamp(' '),version:APP_VERSION},x,
     {range:Math.round(x.range*10)/10,wpm:Math.round(x.wpm)}));Q.set(q);flush()}
-async function flush(){if(!CF.api||sending)return;const q=Q.get();if(!q.length){syncMsg();return}sending=true;syncMsg();
-  try{const r=await fetch(CF.api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({attempts:q.slice(0,50)})});
+async function flush(){if(!CF.api||sending)return;const q=Q.get(),ev=EQ.get();if(!q.length&&!ev.length){syncMsg();return}sending=true;syncMsg();let again=false;
+  try{const r=await fetch(CF.api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({attempts:q.slice(0,50),events:ev.slice(0,200)})});
     const j=await r.json();if(j&&j.ok){const done=new Set([...(j.saved||[]),...(j.refused||[])]);refusedN+=(j.refused||[]).length;Q.set(Q.get().filter(a=>!done.has(a.attemptId)));
-      sending=false;if(Q.get().length&&done.size){flush();return}}}catch(e){}
-  sending=false;syncMsg()}
+      const de=new Set(j.savedEvents||[]);EQ.set(EQ.get().filter(a=>!de.has(a.eventId)));
+      again=!!((Q.get().length&&done.size)||(EQ.get().length&&de.size))}}catch(e){}
+  sending=false;if(again){flush();return}syncMsg()}
 function syncMsg(){const el=$('#sync');if(!el)return;const n=Q.get().length;
   el.innerHTML=sending?'Sending results…':n?`<span class="err">${n} result${n>1?'s':''} not sent yet</span> <button class="btn sm" id="retry" style="min-height:36px">Send now</button>`:'✓ All results sent to your teacher';
   if(refusedN)el.insertAdjacentHTML('beforeend',` <span class="err">· ${refusedN} result${refusedN>1?'s were':' was'} refused: check your student ID and class link with your teacher.</span>`)}
@@ -784,8 +818,8 @@ function melody(u,g,base,t0){const c=ctx();try{c.resume()}catch(e){}
     if(x.gl!=null)o.frequency.linearRampToValueAtTime(Fq(x.gl),t+x.d-0.02);gn.gain.setValueAtTime(x.a,t+x.d-0.04);gn.gain.linearRampToValueAtTime(0.015,t+x.d);t+=x.d}
   gn.gain.linearRampToValueAtTime(0,t+0.05);o.start(st);o.stop(t+0.1);return t}
 const humBase=()=>last&&last.A&&last.A.md?Math.min(260,Math.max(90,last.A.md)):150;
-$('#mel').onclick=()=>{if(synth)synth.cancel();const u=unit(),c=ctx();let t=c.currentTime+0.1;for(const g of u.groups)t=melody(u,g,humBase(),t)+0.35};
-function drill(b){const k=b.dataset.dr;if(k==='w'){speak([b.dataset.t],null,0.75);return}
+$('#mel').onclick=()=>{logEv('melody_all');if(synth)synth.cancel();const u=unit(),c=ctx();let t=c.currentTime+0.1;for(const g of u.groups)t=melody(u,g,humBase(),t)+0.35};
+function drill(b){const k=b.dataset.dr;logEv({m:'drill_model',h:'drill_melody',y:'drill_you',w:'drill_word'}[k]||'drill',k==='w'?b.dataset.t:'g'+(+b.dataset.g+1));if(k==='w'){speak([b.dataset.t],null,0.75);return}
   if(!last||last.kind!=='d')return;const {u,E,A}=last,r=E.rows[+b.dataset.g];if(!r)return;
   if(k==='m')speak([u.words.slice(r.g.s,r.g.e+1).map(w=>w.t).join(' ')]);
   else if(k==='h'){if(synth)synth.cancel();melody(u,r.g,humBase())}
@@ -862,6 +896,44 @@ function renderDetail(u,E,A,I,sc,P,h){const L=issuesOf(u,E,I),plan=[],used=new S
 loadProg();if(load()){$('#shL').checked=S.showL;$('#shE').checked=S.showE;$('#txt').value=S.text;$('#txt').dispatchEvent(new Event('input'));showMain();renderAll()}
 else{$('#txt').value=SAMPLE;$('#txt').dispatchEvent(new Event('input'));S.text=SAMPLE;S.sents=parse(SAMPLE);showMain();renderAll()}
 renderWho();flush();if(S.sents.length)loadDict();
+/* ---------- research: batch analysis ---------- */
+const BCOLS=['file','text_source','duration_s','pitch_range_st','wpm','syll_per_s','boundaries_paused','boundaries_expected','extra_pauses','endings_correct','endings_checked','focus_correct','focus_checked','score','level','s_pitch','s_endings','s_focus','s_pauses','s_pace','issue_detail','version','note','error'];
+let bMap=new Map(),bRows=[];
+function parseCSV(t){const rows=[];let r=[],f='',q=false;t=t.replace(/^﻿/,'');
+  for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;else if(c===','){r.push(f);f=''}else if(c==='\n'){r.push(f);rows.push(r);r=[];f=''}else if(c!=='\r')f+=c}
+  if(f||r.length){r.push(f);rows.push(r)}return rows.filter(x=>x.some(v=>v.trim()))}
+const bKey=n=>String(n||'').trim().toLowerCase();
+function rsShow(){$('#research').hidden=location.hash!=='#research'}
+rsShow();window.addEventListener('hashchange',rsShow);
+$('#bFiles').onchange=e=>{const n=e.target.files.length;$('#bFn').textContent=n?`${n} file${n>1?'s':''} chosen`:'No files chosen'};
+$('#bCsv').onchange=async e=>{const f=e.target.files[0];if(!f)return;const rows=parseCSV(await f.text());bMap=new Map();
+  rows.forEach((r,i)=>{if(r.length<2)return;if(i===0&&/file/i.test(r[0])&&/text/i.test(r[1]))return;const k=bKey(r[0]);bMap.set(k,r.slice(1).join(','));bMap.set(k.replace(/\.[^.]+$/,''),r.slice(1).join(','))});
+  $('#bCn').textContent=`${Math.round(bMap.size/2)} reference text${bMap.size>2?'s':''} loaded from ${f.name}`};
+function renderB(){$('#bTbl').innerHTML='<thead><tr>'+BCOLS.map(c=>`<th>${c}</th>`).join('')+'</tr></thead><tbody>'+
+  bRows.map(r=>'<tr>'+BCOLS.map(c=>`<td${c==='error'&&r[c]?' class="err"':c==='note'&&r[c]?' class="note"':''}>${esc(r[c]==null?'':r[c])}</td>`).join('')+'</tr>').join('')+'</tbody>';
+  $('#bCopy').disabled=$('#bDl').disabled=!bRows.length}
+$('#bRun').onclick=async()=>{const files=[...($('#bFiles').files||[])];if(!files.length){$('#bSt').textContent='Choose audio files first.';return}
+  bRows=[];renderB();$('#bRun').disabled=true;const def=$('#bTxt').value.trim();
+  for(let i=0;i<files.length;i++){const f=files[i],k=bKey(f.name),k2=k.replace(/\.[^.]+$/,'');$('#bSt').textContent=`Analysing ${i+1} of ${files.length}: ${f.name}`;
+    const fromCsv=bMap.get(k)||bMap.get(k2),txt=fromCsv||def,row={file:f.name,text_source:fromCsv?'csv':def?'default':'none',version:APP_VERSION};
+    try{if(!txt)throw new Error('No reference text for this file.');const sents=parse(txt);if(!sents.length)throw new Error('The reference text is empty.');
+      const u=unitFrom(sents,f.name),d=await decode(f),A=await runTrack(d.x,d.sr),E=evaluate(u,A);if(!E)throw new Error('No speech detected.');
+      const sc=scoreDetail(E,null),fc=E.rows.filter(r=>r.focOk!==null),sub={};sc.c.forEach(c=>{const s2=SUBK[c.k];if(s2)sub['s_'+s2]=c.v.toFixed(1)});
+      Object.assign(row,{duration_s:((E.T1-E.T0)*A.hop).toFixed(1),pitch_range_st:E.range.toFixed(2),wpm:Math.round(E.wpm),syll_per_s:E.sps.toFixed(2),
+        boundaries_paused:E.matched,boundaries_expected:E.expected,extra_pauses:E.extra,endings_correct:E.ends,endings_checked:E.endsN,
+        focus_correct:fc.filter(r=>r.focOk).length,focus_checked:fc.length,score:sc.s.toFixed(1),level:band(sc.s)[0],issue_detail:issueDetail(u,E,null)},sub);
+      const sp=(E.T1-E.T0)*A.hop,ex=u.words.length/130*60;if(sp>2.5*ex+8||sp<0.35*ex)row.note=`Check: ${Math.round(sp)} s of speech for a ${u.words.length}-word text; wrong text or file?`}
+    catch(e){row.error=String((e&&e.message)||e)}
+    bRows.push(row);renderB()}
+  $('#bRun').disabled=false;$('#prog').hidden=true;$('#bSt').textContent=`Done: ${bRows.filter(r=>!r.error).length} of ${files.length} files analysed.`};
+const bCell=v=>String(v==null?'':v);
+$('#bCopy').onclick=async()=>{const tsv=[BCOLS.join('\t'),...bRows.map(r=>BCOLS.map(c=>bCell(r[c]).replace(/[\t\n]/g,' ')).join('\t'))].join('\n');
+  try{await navigator.clipboard.writeText(tsv);$('#bSt').textContent='Copied. Paste into Google Sheets or Excel.'}
+  catch(e){const t=document.createElement('textarea');t.value=tsv;document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}t.remove();$('#bSt').textContent=ok?'Copied. Paste into Google Sheets or Excel.':'Copy was blocked by the browser; use Download CSV.'}};
+$('#bDl').onclick=()=>{const q=v=>'"'+bCell(v).replace(/"/g,'""')+'"',csv='﻿'+[BCOLS.join(','),...bRows.map(r=>BCOLS.map(c=>q(r[c])).join(','))].join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=`intonation-batch-${stamp('_')}.csv`;document.body.appendChild(a);a.click();a.remove()};
+
 window.__ic={parse,track,evaluate,unit,S,handle,align,diagnose};
 }
 </script>
