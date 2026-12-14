@@ -24,6 +24,8 @@ button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--te);outline-offset:2px}
 .band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1320px;margin:0 auto}
+.btn.stop{background:var(--rd);border-color:var(--rd);color:#fff}
+#acc,#gen,#voice{min-height:44px;border:1px solid var(--ln);border-radius:10px;padding:6px 8px;background:var(--pa);color:inherit;font:inherit;font-size:14px}#voice{max-width:15em}
 .btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--ln);background:var(--pa);font-weight:600}
 .btn.pr{background:var(--te);border-color:var(--te);color:var(--on)}
 .btn.rec{background:var(--rd);border-color:var(--rd);color:var(--on)}
@@ -184,9 +186,15 @@ audio{width:100%;margin-top:10px;height:40px}
       <button class="btn" id="play">▶ Model</button>
       <button class="btn" id="playC">▶ Model in chunks</button>
       <button class="btn" id="mel" title="Hear the intonation as a hum: da-da-DAA-da">♪ Melody</button>
+    </div>
+    <div class="ctl">
+      <span class="sm mu">Model voice</span>
+      <select id="acc" aria-label="Accent"><option value="US">American</option><option value="GB">British</option></select>
+      <select id="gen" aria-label="Voice type"><option value="f">Female</option><option value="m">Male</option></select>
       <select id="voice" aria-label="Model voice"></select>
       <label class="sm">Speed <input type="range" id="rate" min="0.6" max="1.2" step="0.05" value="0.9" style="width:90px"></label>
     </div>
+    <p class="sm mu" id="vnote" hidden style="margin:-4px 0 8px"></p>
     <div class="ctl">
       <button class="btn rec" id="rec">● Record</button>
       <span class="btn up" id="upw">Upload a recording<input type="file" id="file" accept="audio/*,video/mp4,.m4a,.mp3,.wav,.webm,.ogg,.aac"></span>
@@ -277,7 +285,7 @@ details li{margin-bottom:6px}
       <li><b>Machine listener</b> (live recording in Chrome or Edge only) uses the browser's speech recogniser, which sends audio to the browser vendor's server. It is a rough intelligibility check, not an accent score.</li>
       <li><b>Word pronunciation and stress.</b> In <i>see &amp; hear it</i> mode, tapping a word shows its transcription, syllable count and stressed syllable, with normal and slow playback. Transcriptions come from the CMU Pronouncing Dictionary (American English, public domain, loaded once from a free CDN), converted automatically to IPA with a simple syllable-division rule, so syllable boundaries are approximate. The checklist lists every word of two or more syllables with its stress pattern, and feedback shows the dictionary form of words the machine listener missed. The tool shows how a word should sound; it does not judge whether the learner stressed the right syllable.</li>
       <li><b>Vietnamese speaker checklist.</b> Linking marks (‿) join a word ending in a consonant sound to a following word beginning with a vowel sound inside the same thought group. Dotted endings flag -ed and -s endings (with their predicted sound), final clusters, <i>n't</i>, and final consonants that do not occur, or occur only unreleased, in Vietnamese syllable codas (e.g., /b d g f v l s z ʃ tʃ dʒ θ/). Function words are left unmarked and listed instead as weak forms. Both are spelling-based guesses, so a few words will be marked wrongly (e.g., -sed can be /st/ or /zd/). After recording, extra pauses are traced to the nearest word boundary to show broken links, and words missed by the machine listener are cross-checked against marked endings. The release of final consonants is not measured acoustically; without the machine listener, learners get a self-check prompt instead.</li>
-      <li><b>Model voice</b> uses the device's built-in text-to-speech. It does not follow the edited focus marks, so present it as one possible reading.</li>
+      <li><b>Model voice</b>: learners choose American or British, female or male. The tool can only use voices installed on the device, and browsers do not report a voice's sex, so it is read from well-known voice names; a voice it cannot classify is marked “(voice ?)”. Microsoft Edge offers natural American and British voices of both sexes; Chrome on a computer has Google US English (female) and Google UK English female and male; phones vary. While a model or melody is playing, its button turns into <b>■ Stop</b> (the Esc key also stops it). The word card's transcription is American English even when a British voice reads the word. The model voice uses the device's built-in text-to-speech. It does not follow the edited focus marks, so present it as one possible reading.</li>
       <li><b>Three practice units.</b> <i>Sentence</i> and <i>Paragraph</i> give the full group-by-group check. Paragraphs follow the line breaks in the text; a paragraph longer than about 6 sentences or 120 words is split into shorter parts, so each part takes under a minute to say. <i>Whole speech</i> (up to 10 minutes) reports only measures that stay reliable over a long recording: speaking time, words per minute, typical pitch range (the median of 20-second windows, which is less affected by the voice getting lower and more tired over time), flat stretches, pauses compared with the number of group boundaries, and long pauses of 2 s or more. Places in the text are estimated from timing, so they are approximate (within a sentence or two).</li>
       <li><b>Score (1–10).</b> Sentence and Paragraph: pitch movement 20%, rise/fall endings 20%, focus-word stress 15%, thought groups and pauses 15%, pace 10%, word clarity 20% (live recording in Chrome or Edge only; otherwise its weight is shared among the others). Whole speech: pitch movement 30%, no flat stretches 15%, pausing 15%, no long pauses 10%, pace 10%, word clarity 20%. Each part is scored 0–10 and the weighted total is mapped to 1–10. Levels: <b>Stable</b> from 6.0, <b>Achieved</b> from 8.0. A sentence or paragraph is <b>complete</b> after 2 Achieved attempts in a row; the whole speech after one. These cut-offs are starting values chosen for practice, not validated norms: pilot them with a few students and adjust (they are the TEACHER SETTINGS line in the file). The score is for self-practice and should not be used as a test mark.</li>
       <li><b>Feedback and drills.</b> The practice plan lists the three most important problems, each tied to a specific thought group or word, with the measurement behind it and step-by-step practice. <i>♪ Melody</i> plays the target intonation as a hum (stressed syllables long and high, small words short and low) so learners can hum it before saying the words. <i>▶ You</i> replays the learner's own version of that group. Pronunciation feedback is word-level: when the machine listener hears a different word (e.g., “work” for “worked”), the tool compares the two spellings to suggest a likely cause (lost ending, unclear final or first sound, unclear vowel). It does not analyse individual phonemes; that would need a dedicated pronunciation-assessment service.</li>
@@ -365,7 +373,7 @@ function defaults(x){const gs=groupsOf(x),nf={},nt={};
     nt[g.e]=x.tone[g.e]||(i===gs.length-1?(x.q&&!x.wh?'rise':'fall'):'cont')});
   x.focus=nf;x.tone=nt}
 
-const APP_VERSION='2026.12.14';
+const APP_VERSION='2026.12.14b';
 const CF=(()=>{let c={};try{c=JSON.parse(localStorage.getItem('ic-cfg')||'{}')||{}}catch(e){}
   try{const q=new URLSearchParams(location.search),api=q.get('api'),cl=q.get('class');
     if(api&&/^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/.test(api))c.api=api;
@@ -471,7 +479,7 @@ const setMode=m=>{S.mode=m;['W','F','P'].forEach(k=>$('#m'+k).setAttribute('aria
 $('#shL').onchange=e=>{S.showL=e.target.checked;renderAll()};$('#shE').onchange=e=>{S.showE=e.target.checked;renderAll()};
 $('#mW').onclick=()=>setMode('W');$('#mF').onclick=()=>setMode('F');$('#mP').onclick=()=>setMode('P');
 const go=d=>{if(S.u==='p'){const t=S.sents[S.cur].p+d,i=S.sents.findIndex(x=>x.p===t);if(i>=0){S.cur=i;clearResult();renderAll()}return}
-  const i=S.cur+d;if(i>=0&&i<S.sents.length){S.cur=i;clearResult();renderAll()}};$('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);
+  const i=S.cur+d;if(i>=0&&i<S.sents.length){S.cur=i;stopAll();clearResult();renderAll()}};$('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);
 const setU=m=>{if(S.u===m)return;S.u=m;$('#vnd').open=m!=='w';clearResult();renderAll()};
 $('#uS').onclick=()=>setU('s');$('#uP').onclick=()=>setU('p');$('#uW').onclick=()=>setU('w');
 
@@ -494,20 +502,52 @@ document.addEventListener('click',e=>{
   const sk=e.target.closest('[data-seek]');if(sk){logEv('listen_part',sk.dataset.seek+'s');const a=$('#aud');a.currentTime=+sk.dataset.seek;a.play().catch(()=>{})}
 });
 
-/* ---------- model voice ---------- */
-const synth=window.speechSynthesis;let voices=[];
-function loadVoices(){if(!synth){$('#voice').innerHTML='<option>No speech voice in this browser</option>';$('#play').disabled=$('#playC').disabled=true;return}
-  voices=synth.getVoices().filter(v=>/^en/i.test(v.lang));
-  const pref=voices.findIndex(v=>/en[-_]US/i.test(v.lang)&&/google|natural|samantha|aria|jenny/i.test(v.name));
-  $('#voice').innerHTML=voices.length?voices.map((v,i)=>`<option value="${i}">${esc(v.name)} (${esc(v.lang)})</option>`).join(''):'<option value="-1">Default English voice</option>';
-  if(pref>=0)$('#voice').value=pref}
+/* ---------- model voice: accent, voice type, stop ---------- */
+const synth=window.speechSynthesis;let voices=[],allV=[];
+// Browsers do not report a voice's sex, so it is read from well-known voice names (Windows, Edge, Chrome, macOS/iOS, Android).
+const VF=/\b(female|samantha|ava|allison|susan|zoe|nicky|martha|kate|serena|stephanie|karen|moira|tessa|fiona|victoria|zira|aria|jenny|michelle|ana|emma|sara|nancy|jane|amber|ashley|cora|elizabeth|monica|libby|sonia|maisie|hazel|abbie|bella|hollie|olivia|mia|clara|emily|molly|catherine|google us english)\b/i;
+const VM=/\b(male|alex|daniel|arthur|aaron|fred|tom|oliver|david|mark|guy|ryan|george|thomas|christopher|eric|roger|steffan|andrew|brian|davis|jason|tony|alfie|elliot|ethan|noah|james|william|liam|evan|nathan|rishi|gordon|brandon)\b/i;
+const VAND={'en-us-x-iol':'m','en-us-x-iom':'m','en-us-x-tpd':'m','en-gb-x-gbb':'m','en-gb-x-gbd':'m','en-gb-x-rjs':'m','en-us-x-iob':'f','en-us-x-iog':'f','en-us-x-sfg':'f','en-us-x-tpc':'f','en-us-x-tpf':'f','en-gb-x-gba':'f','en-gb-x-gbc':'f','en-gb-x-gbg':'f'};
+const VNOV=/\b(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|kathy|ralph|grandma|grandpa|eddy|flo|reed|rocko|sandy|shelley)\b/i;
+const vAcc=v=>/en[-_]gb/i.test(v.lang)||/united kingdom|\buk\b|british/i.test(v.name)?'GB':/en[-_]us/i.test(v.lang)||/united states|\bus\b/i.test(v.name)?'US':'';
+const vSex=v=>{const k=Object.keys(VAND).find(k=>v.name.toLowerCase().startsWith(k));if(k)return VAND[k];
+  const n=v.name.replace(/\(.*?\)|-.*$/g,' ');return /\bfemale\b/i.test(v.name)?'f':/\bmale\b/i.test(v.name)?'m':VF.test(n)?'f':VM.test(n)?'m':''};
+const vRank=v=>(/natural|neural|online|premium|enhanced|siri/i.test(v.name)?4:0)+(/google/i.test(v.name)?2:0)+(/microsoft/i.test(v.name)?1:0)+(v.localService===false?0.5:0);
+const vLabel=v=>v.name.replace(/\s*\(Natural\)\s*/,' natural ').replace(/\s*[-–]\s*English.*$/,'').replace(/^Microsoft\s+/,'').replace(/\s+Online/,'').trim();
+const VPREF=(()=>{try{return JSON.parse(localStorage.getItem('ic-voice')||'{}')}catch(e){return {}}})();
+if(VPREF.acc)$('#acc').value=VPREF.acc;if(VPREF.gen)$('#gen').value=VPREF.gen;
+function saveV(){try{localStorage.setItem('ic-voice',JSON.stringify({acc:$('#acc').value,gen:$('#gen').value,name:(voices[+$('#voice').value]||{}).name||''}))}catch(e){}}
+function loadVoices(){if(!synth){$('#voice').innerHTML='<option>No speech voice in this browser</option>';['#play','#playC','#acc','#gen','#voice'].forEach(q=>$(q).disabled=true);return}
+  allV=synth.getVoices().filter(v=>/^en/i.test(v.lang)&&!VNOV.test(v.name));fillVoices(true)}
+function fillVoices(keep){const acc=$('#acc').value,gen=$('#gen').value,AN=acc==='GB'?'British':'American',GN=gen==='f'?'female':'male';
+  const inAcc=allV.filter(v=>vAcc(v)===acc).sort((a,b)=>vRank(b)-vRank(a));
+  const exact=inAcc.filter(v=>vSex(v)===gen),unk=inAcc.filter(v=>!vSex(v));let note='';
+  voices=exact.concat(unk);
+  if(!exact.length&&unk.length)note=`This device does not say which of its ${AN} voices are ${GN}; try each one in the list.`;
+  if(!voices.length&&inAcc.length){voices=inAcc;note=`This device has no ${AN} ${GN} voice, so a ${AN} ${gen==='f'?'male':'female'} voice is used.`}
+  if(!voices.length){voices=allV.filter(v=>vSex(v)===gen).concat(allV).filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>vRank(b)-vRank(a));
+    note=allV.length?`This device has no ${AN} voice. Try Microsoft Edge, or Chrome on a computer, which offer more voices.`:''}
+  $('#voice').innerHTML=voices.length?voices.map((v,i)=>`<option value="${i}">${esc(vLabel(v))}${vSex(v)?'':' (voice ?)'}</option>`).join(''):'<option value="-1">Default English voice</option>';
+  const want=keep&&VPREF.name?voices.findIndex(v=>v.name===VPREF.name):-1;$('#voice').value=want>=0?want:0;
+  $('#vnote').textContent=note;$('#vnote').hidden=!note}
 if(synth){loadVoices();synth.onvoiceschanged=loadVoices}else loadVoices();
+$('#acc').onchange=$('#gen').onchange=()=>{fillVoices(false);saveV();logEv('voice',$('#acc').value+'-'+$('#gen').value)};$('#voice').onchange=saveV;
+const vTag=()=>$('#acc').value+'-'+$('#gen').value;
 function speak(texts,after,rate){if(!synth)return;synth.cancel();
-  texts.forEach((t,i)=>{const u=new SpeechSynthesisUtterance(t);const v=voices[+$('#voice').value];u.lang=v?v.lang:'en-US';if(v)u.voice=v;u.rate=rate||+$('#rate').value;
+  texts.forEach((t,i)=>{const u=new SpeechSynthesisUtterance(t);const v=voices[+$('#voice').value];u.lang=v?v.lang:($('#acc').value==='GB'?'en-GB':'en-US');if(v)u.voice=v;u.rate=rate||+$('#rate').value;
     if(i===texts.length-1&&after)u.onend=after;synth.speak(u)})}
-$('#play').onclick=()=>{if(synth&&synth.speaking){synth.cancel();return}logEv('model');speak(unit().texts)};
-$('#playC').onclick=()=>{if(synth&&synth.speaking){synth.cancel();return}logEv('model_chunks');const u=unit();speak(u.groups.map(g=>u.words.slice(g.s,g.e+1).map(w=>w.t).join(' ')))};
-$('#cmp').onclick=()=>logEv('model_then_me')||speak(unit().texts,()=>{const a=$('#aud');a.currentTime=0;a.play().catch(()=>{})});
+/* one Stop button: the button that started playback turns into ■ Stop until playback ends */
+const OSC=new Set();let pBtn=null,pT0=0,pAud=false;
+function playing(){return !!((synth&&(synth.speaking||synth.pending))||OSC.size||(pAud&&!$('#aud').paused))}
+function unbusy(){if(pBtn){pBtn.innerHTML=pBtn.dataset.lab;pBtn.classList.remove('stop');pBtn.removeAttribute('aria-pressed')}pBtn=null;pAud=false}
+function stopAll(){if(synth)synth.cancel();OSC.forEach(o=>{try{o.stop()}catch(e){}});OSC.clear();if(pAud)$('#aud').pause();unbusy()}
+function busy(b){stopAll();pBtn=b;pT0=Date.now();b.dataset.lab=b.innerHTML;b.innerHTML='■ Stop';b.classList.add('stop');b.setAttribute('aria-pressed','true')}
+setInterval(()=>{if(pBtn&&Date.now()-pT0>1200&&!playing())unbusy()},250);
+const toggle=(b,fn)=>()=>{if(pBtn===b){stopAll();return}busy(b);fn()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pBtn)stopAll()});
+$('#play').onclick=toggle($('#play'),()=>{logEv('model',vTag());speak(unit().texts)});
+$('#playC').onclick=toggle($('#playC'),()=>{logEv('model_chunks',vTag());const u=unit();speak(u.groups.map(g=>u.words.slice(g.s,g.e+1).map(w=>w.t).join(' ')))});
+$('#cmp').onclick=toggle($('#cmp'),()=>{logEv('model_then_me',vTag());speak(unit().texts,()=>{if(!pBtn)return;const a=$('#aud');a.currentTime=0;pAud=true;a.play().catch(()=>{})})});
 
 /* ---------- recording ---------- */
 let actx=null,rec=null,stream=null,chunks=[],raf=0,t0=0,tick=0,reco=null,heard=[];
@@ -533,7 +573,7 @@ async function startRec(){if(needId())return;
   const c=ctx();try{await c.resume()}catch(e){}
   const an=c.createAnalyser();an.fftSize=1024;c.createMediaStreamSource(stream).connect(an);const buf=new Float32Array(an.fftSize);
   const loop=()=>{an.getFloatTimeDomainData(buf);let s=0;for(const v of buf)s+=v*v;$('#lvl').style.width=Math.min(100,Math.sqrt(s/buf.length)*400)+'%';raf=requestAnimationFrame(loop)};loop();
-  rec.start();startReco();logEv('record_start');t0=Date.now();
+  stopAll();rec.start();startReco();logEv('record_start');t0=Date.now();
   tick=setInterval(()=>{const s=(Date.now()-t0)/1000;$('#tm').textContent=mmss(s)+' / 10:00';if(s>=600)stopRec()},250);
   $('#rec').textContent='■ Stop';setStatus('Recording… read the text, then press Stop.')}
 const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
@@ -816,13 +856,13 @@ function melody(u,g,base,t0){const c=ctx();try{c.resume()}catch(e){}
   const Fq=v=>base*Math.pow(2,v/12);let t=t0||c.currentTime+0.08;const st=t;gn.gain.setValueAtTime(0,t);o.frequency.setValueAtTime(Fq(sy[0].p),t);
   for(const x of sy){gn.gain.linearRampToValueAtTime(x.a,t+0.03);o.frequency.linearRampToValueAtTime(Fq(x.p),t+0.05);
     if(x.gl!=null)o.frequency.linearRampToValueAtTime(Fq(x.gl),t+x.d-0.02);gn.gain.setValueAtTime(x.a,t+x.d-0.04);gn.gain.linearRampToValueAtTime(0.015,t+x.d);t+=x.d}
-  gn.gain.linearRampToValueAtTime(0,t+0.05);o.start(st);o.stop(t+0.1);return t}
+  gn.gain.linearRampToValueAtTime(0,t+0.05);o.start(st);o.stop(t+0.1);OSC.add(o);o.onended=()=>OSC.delete(o);return t}
 const humBase=()=>last&&last.A&&last.A.md?Math.min(260,Math.max(90,last.A.md)):150;
-$('#mel').onclick=()=>{logEv('melody_all');if(synth)synth.cancel();const u=unit(),c=ctx();let t=c.currentTime+0.1;for(const g of u.groups)t=melody(u,g,humBase(),t)+0.35};
-function drill(b){const k=b.dataset.dr;logEv({m:'drill_model',h:'drill_melody',y:'drill_you',w:'drill_word'}[k]||'drill',k==='w'?b.dataset.t:'g'+(+b.dataset.g+1));if(k==='w'){speak([b.dataset.t],null,0.75);return}
+$('#mel').onclick=toggle($('#mel'),()=>{logEv('melody_all');const u=unit(),c=ctx();let t=c.currentTime+0.1;for(const g of u.groups)t=melody(u,g,humBase(),t)+0.35});
+function drill(b){const k=b.dataset.dr;logEv({m:'drill_model',h:'drill_melody',y:'drill_you',w:'drill_word'}[k]||'drill',k==='w'?b.dataset.t:'g'+(+b.dataset.g+1));stopAll();if(k==='w'){speak([b.dataset.t],null,0.75);return}
   if(!last||last.kind!=='d')return;const {u,E,A}=last,r=E.rows[+b.dataset.g];if(!r)return;
   if(k==='m')speak([u.words.slice(r.g.s,r.g.e+1).map(w=>w.t).join(' ')]);
-  else if(k==='h'){if(synth)synth.cancel();melody(u,r.g,humBase())}
+  else if(k==='h')melody(u,r.g,humBase())
   else if(k==='y'){const a=$('#aud');a.currentTime=Math.max(0,r.ga*A.hop-0.15);a.play().catch(()=>{});clearTimeout(drill.t);drill.t=setTimeout(()=>a.pause(),((r.gb-r.ga)*A.hop+0.45)*1000)}}
 
 /* ---------- diagnosis ---------- */
